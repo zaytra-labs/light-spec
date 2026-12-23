@@ -78,7 +78,14 @@
             ]
           },
           "to": {
-            "$ref": "#/$defs/__schema1"
+            "anyOf": [
+              {
+                "$ref": "#/$defs/__schema1"
+              },
+              {
+                "type": "null"
+              }
+            ]
           },
           "scenarios": {
             "type": "array",

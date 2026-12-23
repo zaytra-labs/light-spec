@@ -240,12 +240,14 @@ export function compose(graph: SpecGraph, key: string): string {
   );
 }
 
-export function withStatus(content: string, status: SpecStatus) {
+export function withStatus(content: string, status: SpecStatus | null) {
   const { raw, body, value } = header(content, "spec");
   const eol = raw.includes("\r\n") ? "\r\n" : "\n";
   const line = "status: " + status;
   let next: string;
-  if (Object.hasOwn(value, "status")) {
+  if (status === null) {
+    next = raw.replace(/^status:[ \t]*[^\r\n]*\r?\n/m, "");
+  } else if (Object.hasOwn(value, "status")) {
     next = raw.replace(/^status:[ \t]*[^\r\n]*/m, line);
   } else {
     next = raw.replace(/(\r?\n---[ \t]*(?:\r?\n|$))$/, eol + line + "$1");
@@ -253,8 +255,8 @@ export function withStatus(content: string, status: SpecStatus) {
   const changed = next + body;
   const after = header(changed, "spec");
   if (
-    after.value.status !== status ||
-    JSON.stringify({ ...value, status }) !== JSON.stringify(after.value)
+    after.value.status !== (status ?? undefined) ||
+    JSON.stringify({ ...value, status: status ?? undefined }) !== JSON.stringify(after.value)
   )
     fail("STATUS_EDIT", "Cannot safely update this frontmatter");
   return changed;

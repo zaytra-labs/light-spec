@@ -132,7 +132,7 @@ const change = z.strictObject({
   path,
   id,
   from: status.nullable(),
-  to: status,
+  to: status.nullable(),
   scenarios: z.array(sc),
 });
 const proposal = z.strictObject({

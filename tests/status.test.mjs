@@ -4,6 +4,8 @@ import assert from "node:assert/strict";
 import { check, coverage, identify, init, validate } from "../dist/cli/index.js";
 import { checkChanges, withStatus } from "../dist/core/index.js";
 import { example } from "../dist/cli/init.js";
+import { applyProposal } from "../dist/cli/results.js";
+import { contracts } from "../dist/core/index.js";
 import { fixture } from "./fixture.mjs";
 
 const doc = "specs/canonical/shipping.md";
@@ -140,4 +142,29 @@ test("SC-c010 published CI entry points never skip status verification", (t) => 
     assert.match(workflow, /specs check-changes/);
     assert.match(workflow, /--results/);
   }
+});
+
+test("SC-r005 only a full run can clear a verified claim after its last link disappears", (t) => {
+  const box = setup(t, true);
+  const { root, get, put, git } = box;
+  const original = get(doc).replaceAll("\n", "\r\n");
+  const edited =
+    original + "\r\n#### SC-left — Lost link\r\n\r\nA second case needs an observation.\r\n";
+  put(doc, edited);
+  observe(box, false);
+  assert.deepEqual(coverage({ root }).proposal.changes, []);
+  observe(box);
+  const { report, proposal, config } = coverage({ root });
+  assert.equal(report.passed, false);
+  assert.equal(report.complete, true);
+  assert.equal(proposal.changes.length, 1);
+  const [change] = contracts.proposal.parse(proposal).changes;
+  assert.equal(change.from, "verified");
+  assert.equal(change.to, null);
+  applyProposal(root, config, proposal);
+  assert.equal(get(doc), edited.replace("status: verified\r\n", ""));
+  assert.deepEqual(coverage({ root }).proposal.changes, []);
+  assert.equal(validate({ root }).scenarios, 2);
+  git("add", doc);
+  assert.equal(check({ root, staged: true, results }).passed, true);
 });

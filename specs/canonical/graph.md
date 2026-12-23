@@ -47,4 +47,4 @@ The status writer must preserve the Markdown body and original line endings.
 
 #### SC-g005 — Repeat an edit
 
-Writing the same result twice to a CRLF document leaves the second diff empty.
+Writing the same result twice to a CRLF document leaves the second diff empty. Removing a status line preserves every other byte.

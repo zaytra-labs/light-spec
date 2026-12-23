@@ -81,3 +81,7 @@ An interruption or skip prevents complete coverage. A timeout counts as a failur
 #### SC-r004 — Uncovered verified requirements
 
 A verified document has one unlinked scenario. Meeting the aggregate coverage threshold cannot make that claim valid.
+
+#### SC-r005 — Lost verification
+
+A complete run accounts for every active test but leaves an owned scenario unrun. The proposal must remove the verified status unless a failure already requires degradation. Partial results alone preserve the previous status.

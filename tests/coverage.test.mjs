@@ -208,7 +208,10 @@ test("SC-r001 merges parts deterministically and rejects conflicting attempts, i
 test("SC-r002 applies status transitions only to owned scenarios with sufficient evidence", () => {
   for (const current of [undefined, "verified", "failed", "degraded", "retired"]) {
     for (const list of [[], ["skipped"], ["unrun"], ["passed", "unrun"]])
-      assert.equal(nextStatus(current, list, true), current);
+      assert.equal(
+        nextStatus(current, list, true),
+        current === "verified" && list.includes("unrun") ? undefined : current,
+      );
     assert.equal(nextStatus(current, ["passed"], false), current);
     assert.equal(
       nextStatus(current, ["passed"], true),

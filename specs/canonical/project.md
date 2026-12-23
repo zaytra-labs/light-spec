@@ -7,6 +7,7 @@ implementation:
   - packages/cli/init.ts
   - scripts/smoke.mjs
   - .github/workflows/check.yml
+  - .github/workflows/statuses.yml
   - packages/core/changes.ts
   - packages/cli/bundle.ts
   - packages/cli/io.ts
@@ -57,7 +58,7 @@ Deleting an active document in the same change as its implementation fails the c
 
 #### SC-c010 — Mandatory checks
 
-The generated and supplied CI workflows must check claims with current test evidence. A diagnostic structure-only check cannot serve as a merge gate.
+The generated and supplied CI workflows must check claims with current test evidence. A diagnostic structure-only check cannot serve as a merge gate. Recording fresh results can repair an unsupported claim before the status writer validates the resulting diff.
 
 #### SC-c011 — Test commands in CI
 

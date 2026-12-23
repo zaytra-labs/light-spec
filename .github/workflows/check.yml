@@ -33,17 +33,17 @@ jobs:
         with:
           node-version: ${{ inputs.node-version }}
       - run: npm ci
-      - name: Check specification and test changes
+      - name: Check without collecting runtime evidence
+        if: ${{ !inputs.run-tests }}
         env:
           BASE: ${{ inputs.base || github.event.pull_request.base.sha || github.event.before }}
-          RUN_TESTS: ${{ inputs.run-tests }}
         run: |
           cli=./node_modules/.bin/light-spec
           "$cli" specs validate
           args=()
           if [[ -n "$BASE" && ! "$BASE" =~ ^0+$ ]]; then args+=(--base "$BASE"); fi
           "$cli" test check --static "${args[@]}"
-          if [[ "$RUN_TESTS" == false ]]; then "$cli" specs check-changes "${args[@]}"; fi
+          "$cli" specs check-changes "${args[@]}"
       - if: inputs.run-tests
         env:
           LIGHT_SPEC_RUNNER: ${{ inputs.runner }}
@@ -54,6 +54,7 @@ jobs:
           BASE: ${{ inputs.base || github.event.pull_request.base.sha || github.event.before }}
         run: |
           cli=./node_modules/.bin/light-spec
+          "$cli" specs validate --results .light-spec/results
           args=(--results .light-spec/results)
           if [[ -n "$BASE" && ! "$BASE" =~ ^0+$ ]]; then args+=(--base "$BASE"); fi
           "$cli" test check --require-complete "${args[@]}"

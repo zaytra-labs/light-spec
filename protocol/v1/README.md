@@ -96,15 +96,16 @@ For every configured threshold, compare `covered * 100 >= minimum * (total - ign
 
 A `proposal` changes only project documents. Evaluate each document's own scenarios in this order.
 
-| Condition                                          | Next value |
-| -------------------------------------------------- | ---------- |
-| Retired or no owned scenarios                      | Unchanged  |
-| Any failure and current value verified or degraded | degraded   |
-| Any other failure                                  | failed     |
-| Complete and every owned scenario passes           | verified   |
-| Otherwise                                          | Unchanged  |
+| Condition                                                  | Next value    |
+| ---------------------------------------------------------- | ------------- |
+| Retired or no owned scenarios                              | Unchanged     |
+| Any failure and current value verified or degraded         | degraded      |
+| Any other failure                                          | failed        |
+| Complete, previously verified and any owned scenario unrun | Remove status |
+| Complete and every owned scenario passes                   | verified      |
+| Otherwise                                                  | Unchanged     |
 
-Status absence is represented by null in a proposal. Only differences appear in the change list. Recheck the input snapshot and previous status before applying a proposal. Preserve the Markdown body. A second application of the same observations to the updated document must yield an empty proposal. Missing evidence cannot demote an existing status. Authors should remove stale results after changing requirements.
+Status absence is represented by null in a proposal. A change with `to: null` removes just the status line. In a complete run every active declaration has observations for the required modes. A remaining unrun scenario therefore has no active link. Only differences appear in the change list. Recheck the input snapshot and previous status before applying a proposal. Preserve the Markdown body. A second application of the same observations to the updated document must yield an empty proposal. An incomplete run alone cannot clear an existing status. Authors should remove stale results after changing requirements.
 
 ## 6. Distribution and trust
 

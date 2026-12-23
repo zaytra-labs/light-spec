@@ -65,6 +65,18 @@
     },
     {
       "current": "verified",
+      "outcomes": ["passed", "unrun"],
+      "complete": true,
+      "next": null
+    },
+    {
+      "current": "verified",
+      "outcomes": ["passed", "unrun"],
+      "complete": false,
+      "next": "verified"
+    },
+    {
+      "current": "verified",
       "outcomes": ["failed"],
       "complete": true,
       "next": "degraded"

@@ -31,7 +31,7 @@ A tool without a source scanner can replay the published catalog and observation
 
 #### SC-v004 — Portable project identity
 
-Two implementations given the same input paths, canonical text and optional manifest must produce the published digests. A status-only edit preserves identity unless it retires the document.
+Two implementations given the same input paths, canonical text and optional manifest must produce the published digests. A status-only edit preserves identity unless it retires the document. A proposal with a null destination removes an unsupported verification claim.
 
 #### SC-v005 — Source-bound test catalogs
 

@@ -68,6 +68,8 @@ export function nextStatus(
   if (!outcomes.length || current === "retired") return current;
   if (outcomes.includes("failed"))
     return current === "verified" || current === "degraded" ? "degraded" : "failed";
+  // A complete run accounts for every active declaration. An unrun scenario then has no link.
+  if (current === "verified" && complete && outcomes.includes("unrun")) return undefined;
   if (complete && outcomes.every((v) => v === "passed")) return "verified";
   return current;
 }
@@ -86,8 +88,8 @@ export function proposeStatuses(
       scenarios.map((id) => results.get(id) ?? "unrun"),
       evidence.complete,
     );
-    if (to && to !== from)
-      changes.push({ path: doc.path, id: doc.key, from: from ?? null, to, scenarios });
+    if (to !== from)
+      changes.push({ path: doc.path, id: doc.key, from: from ?? null, to: to ?? null, scenarios });
   }
   return { version: 1, identity: evidence.identity, complete: evidence.complete, changes };
 }
