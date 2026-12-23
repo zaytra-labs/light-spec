@@ -1,11 +1,13 @@
 # Changelog
 
-## 0.1.0
+## 0.1.0 (unreleased)
 
 Initial release candidate for the Light Spec v1 protocol.
 
 - Compose Markdown specifications and validate implementation changes in Git.
 - Link active test declarations to scenarios, public operations and browser requirements.
-- Collect Node, Jest, Vitest and Playwright observations and review proposed status changes.
+- Collect Node, Jest, Vitest, Playwright and Python unittest observations. Accept external reports and configurable CI commands.
+- Require fresh evidence to claim verification after a requirement changes. Propose clearing unsupported verification after a complete run.
+- Bind catalogs to test sources, honor Git ignore rules and read provider bundles through pnpm package links.
 - Check tracked files, Git messages and pull request text for non-Latin letters. Optionally enforce an English specification policy.
 - Exchange schemas, conformance vectors and public specification bundles.

@@ -1,14 +1,40 @@
 # Light Spec
 
-**Executable Markdown contracts for Git projects.** Link requirements to ordinary tests, check which behavior changed in a pull request, and produce a reviewable status diff from test results.
+**Track a requirement from a Markdown file to the tests that passed on a specific Git revision.** Light Spec checks whether an implementation change has a corresponding specification change, finds scenarios with no tests and proposes status edits for review.
 
-Light Spec runs locally with Node.js 22.14 or newer. It has no hosted service, database or application framework requirement. The protocol is language independent. The reference CLI scans JavaScript and TypeScript and accepts JSON catalogs from other stacks.
+Suppose free shipping starts at 50 units. A pull request raises the threshold to 500. Even with an 80% project coverage target, the shipping contract can keep `verified` only after a fresh, complete run passes all of its own scenarios. The reviewer still needs to check that the tests assert the new boundary.
+
+## When to use it
+
+- Use ordinary test tags when you only need to select a subset of tests.
+- Consider Cucumber when you want executable Given/When/Then steps and step definitions. Light Spec keeps scenario descriptions in prose and matches IDs to your existing tests.
+- Use Light Spec when reviewers need to see which rules changed, which tests exercise them and whether a recorded status is supported. It adds little value if the team does not maintain requirements and test links together.
+
+## Choose an integration
+
+Reading and writing the [protocol](protocol/v1/README.md) requires no installation. A tool written in any language can implement the [JSON formats](schemas/v1/) and replay the [conformance vectors](conformance/v1/). The reference CLI requires Node.js 22.14 or newer. You can run it only in CI and keep it out of the application.
+
+| Project                    | Discover declarations                                                                    | Collect results                                     |
+| -------------------------- | ---------------------------------------------------------------------------------------- | --------------------------------------------------- |
+| JavaScript or TypeScript   | Built-in source scanner                                                                  | Node, Jest, Vitest or Playwright reporter           |
+| Python unittest            | [Standard library adapter](adapters/python/light_spec_unittest.py) for direct test cases | The same adapter with `test run --runner external`  |
+| Other languages or runners | Generate a catalog with source digests                                                   | Produce a v1 run report from the actual test runner |
+
+See [runner setup](protocol/v1/integrations.md#collect-reports) and the [Python example](examples/README.md#api-manifest). For tests generated at runtime, supply a producer that understands your runner. Static scanning cannot infer arbitrary dynamic test names. Requirement prose may use any language. Structural headings and identifiers follow the protocol.
 
 ## Try it in a new project
 
-After installing `light-spec` as a development dependency, run the following in a project directory. For a local checkout, `npm ci && npm pack` builds an installable archive. Use `npm install --save-dev /path/to/light-spec-0.1.0.tgz` in your test project.
+**Pre-release.** The `light-spec` npm package has not been published. Build the archive in this repository or download the npm tarball artifact from a successful CI run for a reviewed commit.
 
 ```sh
+npm ci --ignore-scripts
+npm pack
+```
+
+In a separate project with a `package.json`, install that archive as a development dependency. Replace the path with the location of your archive.
+
+```sh
+npm install --save-dev /path/to/light-spec-0.1.0.tgz
 npx light-spec init --example
 npx light-spec specs validate
 npx light-spec test check --static
@@ -17,7 +43,17 @@ npx light-spec test check --require-complete
 npx light-spec specs record-results .light-spec/results --dry-run
 ```
 
-The example has one rule and one test. Expect `1/1` linked before the run, `1/1` covered after it and a proposed transition from no status to `verified`. Remove `--dry-run` to apply the result. Inspect the diff before committing it. Re-run tests when source files change.
+The first check counts links. The second uses observed results. The example prints these lines across the two checks.
+
+```text
+Static links
+linkedScenarios  1/1  100%
+
+Runtime coverage
+scenarios  1/1  100%
+```
+
+The dry run proposes `verified` for document `demo` and lists `SC-free`. Remove `--dry-run` to apply the proposal. Review the diff before committing it.
 
 ### Write a contract
 
@@ -60,15 +96,36 @@ test("SC-free shipping is free at the threshold", () => {
 });
 ```
 
-A passing title alone cannot verify a document. Light Spec checks declarations, report identity, required modes and completeness. Reviewers still decide whether the assertions establish the requirement.
+## What the status tells you
 
-## Adopt incrementally
+A scenario ID connects the rule to a test declaration. The report must match the test file, title, supplied suite path and required modes. A matching run identity ties the observations to the revision, project inputs and run attempt.
 
-1. Run `light-spec init --dry-run`. The initializer writes guidance, a frontmatter schema, folders, ignore entries and a configuration with an 80% scenario threshold. Choose thresholds appropriate for your existing project. Use `--example` for a starter contract.
-2. Run `light-spec specs compose demo` before changing behavior. Include shared contracts by stable ID and wiki path. A system bundle supplies a read-only provider layer.
-3. Opt into `light-spec init --hooks` at your Git root. Existing hooks are protected. Validate manually with `specs validate` and `specs check-changes --staged`. When committing evidence-backed status changes with hooks, use `LIGHT_SPEC_RESULTS=.light-spec/results git commit`.
-4. For pull requests, fetch history and run `light-spec specs check-changes --base origin/main` and `light-spec test check --static --base origin/main`. For a refactor, put a final trailer like `Spec-Unchanged: demo - rename local variable` in the commit message.
-5. Collect reports with the test runner adapters. An API manifest adds checks for public operations. A browser catalog adds UI obligations. A complete run can propose a new status. A failed scenario in a previously verified document proposes `degraded`.
+| Observation                                                    | Proposed status         |
+| -------------------------------------------------------------- | ----------------------- |
+| Every owned scenario passes in a complete run                  | `verified`              |
+| An owned scenario fails before verification                    | `failed`                |
+| An owned scenario fails after verification                     | `degraded`              |
+| A complete run finds a verified scenario with no active test   | Remove the status       |
+| Only partial evidence is available and no failure was observed | Keep the previous value |
+
+A retired document stays `retired`. A missing link blocks a verified claim even when the project meets its threshold. An incomplete run cannot promote a document. The protocol [defines the full decision order](protocol/v1/README.md#5-decisions). A passing result cannot establish that the assertions are meaningful or that a report came from a trusted source.
+
+## Add checks to a project
+
+1. Preview `light-spec init --dry-run`. The starter sets an 80% project scenario threshold. Choose one appropriate to your project.
+2. Read the effective requirements with `light-spec specs compose demo`. When you change the requirements, remove any stale `verified` value or collect fresh results. For an implementation-only refactor, explain it in a commit trailer such as `Spec-Unchanged: demo - rename local variable`.
+3. At the Git root, `light-spec init --hooks` enables optional local checks. The first commit can precede the first contract. Stage all tested edits before committing an evidence-backed change with `LIGHT_SPEC_RESULTS=.light-spec/results git commit`.
+4. Use `light-spec init --ci --runner vitest` for a starter npm workflow or adapt the commands below to your CI provider. Choose a [runner and argument array](protocol/v1/integrations.md#github-actions) appropriate to the project. Fetch base history first.
+
+```sh
+npx light-spec specs validate
+npx light-spec test check --static --base origin/main
+npx light-spec test run --runner vitest
+npx light-spec test check --require-complete --base origin/main
+npx light-spec specs check-changes --base origin/main --results .light-spec/results
+```
+
+The final command checks the committed change against the tested checkout. Static checks alone cannot approve a new or edited verification claim. The diagnostic `--structure-only` flag skips that protection.
 
 ## Interfaces
 
@@ -96,9 +153,11 @@ The language check is optional for consumers. For English specification validati
 - [Compatibility](protocol/v1/compatibility.md) explains the Zaytra profile and legacy input boundaries.
 - [JSON Schemas](schemas/v1/) and [portable test vectors](conformance/v1/vectors.json) with [coverage examples](conformance/v1/coverage.json) travel with the npm package.
 
-The default export path provides named pure APIs such as `buildGraph`, `compose`, `analyze`, `combineRuns` and `proposeStatuses`. Import `light-spec/cli` for project utilities, `light-spec/typescript` for the AST scanner and `light-spec/reporters/<runner>` for adapters. The package is ESM and ships TypeScript declarations.
+The default export path provides named pure APIs such as `buildGraph`, `compose`, `analyze`, `combineRuns` and `proposeStatuses`. Import `light-spec/cli` for project utilities, `light-spec/typescript` for the AST scanner, `light-spec/reporters/<runner>` for reporters, `light-spec/zaytra` for the compatibility adapter and `light-spec/language` for the optional language check. The package is ESM and ships TypeScript declarations.
 
 ## Develop
+
+Use Node.js 22.14+, npm, Git and Python 3.9+ to run the full contributor suite. Python is only needed by the unittest integration.
 
 ```sh
 npm ci

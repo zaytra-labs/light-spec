@@ -1,8 +1,8 @@
 # Contributing to Light Spec
 
-Use Node 22.14+ and npm. Run `npm ci`. Keep the public protocol, export types, schemas, tests and CLI examples consistent. Add scenarios under `specs/canonical/` with their IDs in real tests. For new input types include both accepted and rejected examples.
+Use Node 22.14+, npm, Git and Python 3.9+ for the full suite. Run `npm ci`. Keep the public protocol, export types, schemas, tests and CLI examples consistent. Add scenarios under `specs/canonical/` with their IDs in real tests. For new input types include both accepted and rejected examples.
 
-The package is a single npm artifact with independent source modules. `packages/core` operates on data, `packages/adapter-typescript` reads declarations, `packages/reporters` records runner observations, and `packages/cli` handles files, Git and process execution. Do not import a consumer framework into these modules.
+The package is a single npm artifact with independent source modules. `packages/core` operates on data, `packages/adapter-typescript` reads declarations, `packages/reporters` records runner observations, and `packages/cli` handles files, Git and process execution. The source folders under `packages/` are modules of that single artifact. The optional `packages/adapter-zaytra` and `packages/language` modules isolate repository conventions. The standalone `adapters/python/light_spec_unittest.py` uses the Python standard library. Keep consumer frameworks out of the core.
 
 Run `npm run schemas` after changing data contracts. Generated JSON is reviewed alongside the protocol. Run `npm run format`, `npm run verify` and `npm run smoke -- --runners`. The smoke test creates a temporary consumer, installs the archive, enables hooks there and exercises real test runners. A Git commit in a temporary test fixture is local only.
 
