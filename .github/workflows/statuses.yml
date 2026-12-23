@@ -29,10 +29,11 @@ jobs:
       - name: Compute changes on the tested main revision
         run: |
           cli=./node_modules/.bin/light-spec
-          "$cli" specs validate --structure-only
-          "$cli" specs record-results "$RUNNER_TEMP/light-spec-results"
           "$cli" specs validate
+          "$cli" specs record-results "$RUNNER_TEMP/light-spec-results"
+          "$cli" specs validate --results "$RUNNER_TEMP/light-spec-results"
           git add -u -- specs/canonical
+          "$cli" specs check-changes --staged --results "$RUNNER_TEMP/light-spec-results"
           git diff --cached --check
           git diff --cached --unified=0 | awk '
             /^(\+\+\+|---) / {next}

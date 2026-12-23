@@ -272,6 +272,9 @@ export function analyze(input: CoverageInput) {
     violations.every((i) => i.code === "RUNTIME_FAILURE");
   if (runtime && (input.requireComplete ?? config.requireComplete) && !complete)
     issue("INCOMPLETE_RUN", "Missing executions: " + missingTests.length);
+  const verified = new Set(
+    active.filter((d) => d.frontmatter.status === "verified").map((d) => d.key),
+  );
   const outcomes = new Map<string, Outcome>();
   const scenarios = allScenarios.map((scenario) => {
     const linked = activeTests.filter((t) => t.scenarios.includes(scenario.id));
@@ -283,6 +286,11 @@ export function analyze(input: CoverageInput) {
           ? "skipped"
           : "unrun";
     outcomes.set(scenario.id, status);
+    if (verified.has(scenario.specId)) {
+      if (!linked.length) issue("UNLINKED_VERIFIED", scenario.specPath + ": " + scenario.id);
+      else if (runtime && status !== "passed")
+        issue("UNVERIFIED_SCENARIO", scenario.specPath + ": " + scenario.id + " is " + status);
+    }
     return {
       scenario,
       unitTests: unique(linked.filter((t) => t.layer === "unit").map((t) => t.file)),

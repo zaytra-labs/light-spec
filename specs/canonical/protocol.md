@@ -27,4 +27,4 @@ A consumer validates each example with an independent JSON Schema implementation
 
 #### SC-v003 — Replay
 
-A tool without a source scanner can replay the published catalog and observations to reproduce coverage decisions and status proposals.
+A tool without a source scanner can replay the published catalog and observations to reproduce coverage decisions and status proposals. Status checks require fresh evidence for rule edits even when an aggregate coverage target is met.

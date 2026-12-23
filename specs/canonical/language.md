@@ -36,7 +36,7 @@ A change must pass a separate language check for the pull request title, body an
 
 #### SC-l004 — Pull request edits
 
-A change to the title, body or any commit in range triggers a failing check if it contains a non-Latin letter. Earlier commits and file exceptions do not affect that result.
+CI checks the language of changes independently from the checks on test evidence. A change to the title, body or any commit in range triggers a failing check if it contains a non-Latin letter. Earlier commits and file exceptions do not affect that result.
 
 ### BR-docs — Check specification language
 

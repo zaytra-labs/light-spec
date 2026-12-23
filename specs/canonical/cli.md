@@ -49,4 +49,4 @@ A different title cannot establish a pass. Changing a source file or the supplie
 
 #### SC-x004 — Partial source
 
-A matching observation in an incomplete run remains visible in coverage without promoting the document.
+A matching observation in an incomplete run remains visible in coverage without promoting the document. A changed verified contract requires a fresh complete run to retain its status.

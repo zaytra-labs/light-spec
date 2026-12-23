@@ -38,11 +38,6 @@ function show(data: unknown, path?: string) {
   else if (typeof data === "string") process.stdout.write(data);
   else output(data);
 }
-function structure(flag?: boolean) {
-  return (
-    !!flag || (configuration(context()).profile === "zaytra-compat" && process.env.CI === "true")
-  );
-}
 app
   .command("init")
   .description("Set up a project without overwriting existing files")
@@ -66,9 +61,14 @@ lint
 const specs = app.command("specs").description("Validate, compose and distribute specifications");
 specs
   .command("validate")
-  .option("--structure-only", "Skip verification link checks")
+  .option("--structure-only", "Inspect structure without validating status claims")
+  .option("--results <path>", "Prove changed status claims with fresh native reports")
   .action((o) => {
-    const summary = validate({ ...context(), structureOnly: structure(o.structureOnly) });
+    const summary = validate({
+      ...context(),
+      results: o.results ?? process.env.LIGHT_SPEC_RESULTS,
+      structureOnly: o.structureOnly,
+    });
     output(
       summary,
       `Valid: ${summary.specs} specs, ${summary.requirements} rules, ${summary.scenarios} scenarios, ${summary.systemSpecs} system specs`,
@@ -97,7 +97,7 @@ specs
   .option("--results <path>")
   .option("--structure-only")
   .action((o) => {
-    const result = check({ ...context(), ...o, structureOnly: structure(o.structureOnly) });
+    const result = check({ ...context(), ...o });
     output(
       result,
       result.passed

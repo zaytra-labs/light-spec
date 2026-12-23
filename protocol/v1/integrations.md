@@ -177,4 +177,6 @@ jobs:
     uses: zaytra-labs/light-spec/.github/workflows/statuses.yml@COMMIT_SHA
 ```
 
+PR jobs validate links, then run `specs check-changes --base <base> --results <directory>` against the tested checkout. The checkout must match HEAD. Static-only jobs reject new or edited verification claims without evidence. The diagnostic `--structure-only` flag is unsuitable for a merge check.
+
 The optional status job reads `light-spec-<attempt>` from the same push run on main. It uses a fresh checkout with installation scripts disabled, limits the staged diff to status lines and maintains one PR from `automation/light-spec-statuses`. It requires permission to create pull requests. The writer never downloads PR code or falls back to an older passing result. Reserve its branch for automation. No external publication happens by default.

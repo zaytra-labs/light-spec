@@ -5,7 +5,7 @@ import { checkChanges } from "../core/changes.js";
 import { fail, type SpecGraph, type Config, type Proposal } from "../core/contracts.js";
 import { proposeStatuses } from "../core/evidence.js";
 import { header } from "../core/graph.js";
-import { changes, gitRead, git, type Selection } from "./git.js";
+import { changes, gitRead, git, gitIdentity, type Selection } from "./git.js";
 import {
   configuration,
   scanProject,
@@ -27,7 +27,7 @@ export { init } from "./init.js";
 export { identify, loadResults, runCommand, readRuns } from "./results.js";
 export { changes } from "./git.js";
 
-export function validate(options: Options) {
+export function validate(options: Options & { results?: string }) {
   const config = configuration(options);
   validateManaged(options.root, config);
   if (config.specLanguage === "en" || config.profile === "zaytra-compat") {
@@ -47,8 +47,24 @@ export function validate(options: Options) {
   }
   const graph = projectGraph(options, config);
   const own = graph.documents.filter((s) => s.layer === "project");
-  if (!options.structureOnly && own.some((s) => s.frontmatter.status === "verified"))
+  if (!options.structureOnly && own.some((s) => s.frontmatter.status === "verified")) {
     validateLinks(graph, scanProject(options.root, config).tests);
+    if (
+      gitIdentity(options.root).revision !== "unversioned" &&
+      git(options.root, [
+        "status",
+        "--porcelain",
+        "--untracked-files=all",
+        "--",
+        "specs/canonical",
+      ]).trim()
+    ) {
+      const problem = check(options).violations.find((v) =>
+        ["STALE_VERIFICATION", "UNCONFIRMED_STATUS"].includes(v.code),
+      );
+      if (problem) fail(problem.code, problem.message);
+    }
+  }
   const rules = own.flatMap((s) => s.rules);
   return {
     specs: own.length,
@@ -165,7 +181,19 @@ export function coverage(options: AnalyzeOptions, graphOverride?: SpecGraph) {
     evidence && !options.legacyReport
       ? proposeStatuses(graph, { ...evidence, complete: report.complete }, outcomes)
       : undefined;
-  return { report, proposal, config, graph };
+  const confirmed = new Set<string>();
+  if (report.complete && !options.legacyReport) {
+    for (const doc of graph.documents) {
+      const owned = doc.rules.flatMap((r) => r.scenarios);
+      if (
+        doc.layer === "project" &&
+        owned.length &&
+        owned.every((sc) => outcomes.get(sc.id) === "passed")
+      )
+        confirmed.add(doc.key);
+    }
+  }
+  return { report, proposal, config, graph, confirmed };
 }
 export function check(options: Options & Selection & { results?: string }) {
   const { before, after, diff } = changes(options.root, options);
@@ -173,20 +201,31 @@ export function check(options: Options & Selection & { results?: string }) {
   if ((options.staged || options.base) && Object.keys(after.documents).length)
     projectGraph(options, config, after);
   let proposal: Proposal | undefined;
+  let confirmed: ReadonlySet<string> | undefined;
   if (options.results && !options.structureOnly) {
-    if (options.base) fail("FLAGS", "Use --results with the working tree or --staged");
-    if (options.staged) {
+    if (options.staged || options.base) {
       const untracked = new Set(
         git(options.root, ["ls-files", "--others", "--exclude-standard", "-z", "--", "."])
           .split("\0")
           .filter(Boolean),
       );
       if (
-        git(options.root, ["diff", "--name-only", "--", "."]).trim() ||
+        git(options.root, [
+          "diff",
+          "--name-only",
+          ...(options.base ? ["HEAD"] : []),
+          "--",
+          ".",
+        ]).trim() ||
         (untracked.size &&
           fingerprintFiles(options.root, config).some((file) => untracked.has(file)))
       )
-        fail("DIRTY_INDEX", "Stage all tested edits before confirming statuses");
+        fail(
+          options.base ? "DIRTY_HEAD" : "DIRTY_INDEX",
+          options.base
+            ? "Results must describe a clean HEAD"
+            : "Stage all tested edits before confirming statuses",
+        );
     }
     const graph = projectGraph(options, config);
     const old = new Map(
@@ -198,10 +237,14 @@ export function check(options: Options & Selection & { results?: string }) {
     for (const doc of graph.documents)
       if (doc.layer === "project" && doc.frontmatter.status !== "retired")
         doc.frontmatter.status = old.get(doc.key);
-    proposal = coverage({ ...options, results: options.results }, graph).proposal;
+    ({ proposal, confirmed } = coverage(
+      { ...options, base: undefined, results: options.results },
+      graph,
+    ));
   }
   return checkChanges(before, after, diff, {
     proposal,
+    confirmed,
     structureOnly: options.structureOnly,
     compatibility: config.profile === "zaytra-compat",
   });

@@ -28,20 +28,26 @@ jobs:
       - run: npm ci
       - name: Check specification and test changes
         env:
-          BASE: ${{ inputs.base || github.event.pull_request.base.sha }}
+          BASE: ${{ inputs.base || github.event.pull_request.base.sha || github.event.before }}
+          RUN_TESTS: ${{ inputs.run-tests }}
         run: |
           cli=./node_modules/.bin/light-spec
-          "$cli" specs validate --structure-only
+          "$cli" specs validate
           args=()
-          if [[ -n "$BASE" ]]; then
-            args+=(--base "$BASE")
-            "$cli" specs check-changes --structure-only --base "$BASE"
-          fi
+          if [[ -n "$BASE" && ! "$BASE" =~ ^0+$ ]]; then args+=(--base "$BASE"); fi
           "$cli" test check --static "${args[@]}"
+          if [[ "$RUN_TESTS" == false ]]; then "$cli" specs check-changes "${args[@]}"; fi
       - if: inputs.run-tests
         run: ./node_modules/.bin/light-spec test run -- node --test
       - if: inputs.run-tests && !cancelled()
-        run: ./node_modules/.bin/light-spec test check --results .light-spec/results
+        env:
+          BASE: ${{ inputs.base || github.event.pull_request.base.sha || github.event.before }}
+        run: |
+          cli=./node_modules/.bin/light-spec
+          args=(--results .light-spec/results)
+          if [[ -n "$BASE" && ! "$BASE" =~ ^0+$ ]]; then args+=(--base "$BASE"); fi
+          "$cli" test check --require-complete "${args[@]}"
+          "$cli" specs check-changes "${args[@]}"
       - if: inputs.run-tests && !cancelled()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
         with:

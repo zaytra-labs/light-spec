@@ -41,6 +41,22 @@ A broken scenario committed to the index remains invalid when it is fixed only i
 
 A project inside a repository checks its paths relative to its own root and leaves parent hooks untouched.
 
+#### SC-c007 — Changed requirements
+
+A verified document changes its rules. The author removes the status or supplies a fresh, complete run that passes every owned scenario. A move without a change to the contract keeps the status.
+
+#### SC-c008 — Pull request claims
+
+A pull request that adds a verified status must present complete results for the checked out revision. Uncommitted edits cannot prove a claim at HEAD.
+
+#### SC-c009 — Removed requirements
+
+Deleting an active document in the same change as its implementation fails the check. A previously retired document may be removed.
+
+#### SC-c010 — Mandatory checks
+
+The generated and supplied CI workflows must check claims with current test evidence. A diagnostic structure-only check cannot serve as a merge gate.
+
 ### BR-sync — Deliver public contracts
 
 A project must synchronize only managed files from the configured provider and preserve its own content.

@@ -62,16 +62,18 @@ jobs:
         with:
           node-version: 24
       - run: npm ci
-      - run: ./node_modules/.bin/light-spec specs validate --structure-only
-      - if: github.event_name == 'pull_request'
-        env:
-          BASE: \${{ github.event.pull_request.base.sha }}
-        run: |
-          ./node_modules/.bin/light-spec specs check-changes --base "$BASE" --structure-only
-          ./node_modules/.bin/light-spec test check --static --base "$BASE"
+      - run: ./node_modules/.bin/light-spec specs validate
       - run: ./node_modules/.bin/light-spec test run -- node --test
       - if: success() || failure()
-        run: ./node_modules/.bin/light-spec test check --results .light-spec/results
+        env:
+          BASE: \${{ github.event.pull_request.base.sha || github.event.before }}
+        run: |
+          set -euo pipefail
+          cli=./node_modules/.bin/light-spec
+          args=(--results .light-spec/results)
+          if [[ -n "$BASE" && ! "$BASE" =~ ^0+$ ]]; then args+=(--base "$BASE"); fi
+          "$cli" test check --require-complete "\${args[@]}"
+          "$cli" specs check-changes "\${args[@]}"
 `;
 export function init(
   root: string,

@@ -13,12 +13,14 @@ export function reasons(lines: string) {
 function index(snapshot: Snapshot) {
   return new Map(
     Object.entries(snapshot.documents).map(([path, data]) => {
-      const { value } = header(data, path);
+      const { value, body } = header(data, path);
+      const { status, ...metadata } = value;
       return [
         String(value.id),
         {
           path,
-          status: value.status as string | undefined,
+          status: status as string | undefined,
+          contract: JSON.stringify(metadata) + "\n" + body.replaceAll("\r\n", "\n"),
           implementation: (value.implementation ?? []) as string[],
         },
       ];
@@ -29,15 +31,48 @@ export function checkChanges(
   before: Snapshot,
   after: Snapshot,
   diff: ChangeSet,
-  options: { structureOnly?: boolean; proposal?: Proposal; compatibility?: boolean } = {},
+  options: {
+    structureOnly?: boolean;
+    proposal?: Proposal;
+    confirmed?: ReadonlySet<string>;
+    compatibility?: boolean;
+  } = {},
 ) {
   const previous = index(before),
     current = index(after);
   const changed = new Set(diff.paths),
     violations: Violation[] = [];
   const recorded: { id: string; file: string; reason: string }[] = [];
+  for (const [id, old] of previous) {
+    if (current.has(id) || old.status === "retired") continue;
+    const touched = diff.paths.find((file) =>
+      old.implementation.some((p) => file === p || file.startsWith(p + "/")),
+    );
+    if (touched)
+      violations.push({
+        code: "DELETED_SPEC",
+        message:
+          old.path +
+          " was removed while changing " +
+          touched +
+          ". Keep its ID or retire the document before removal.",
+      });
+  }
   for (const [id, spec] of current) {
+    const old = previous.get(id);
     if (changed.has(spec.path)) {
+      if (
+        !options.structureOnly &&
+        spec.status === "verified" &&
+        old?.status === "verified" &&
+        spec.contract !== old.contract &&
+        !options.confirmed?.has(id)
+      )
+        violations.push({
+          code: "STALE_VERIFICATION",
+          message:
+            spec.path + " changed. Remove status: verified or provide fresh complete results.",
+        });
       if (
         !options.structureOnly &&
         spec.status &&
@@ -47,6 +82,7 @@ export function checkChanges(
         const result = options.proposal?.changes.find((e) => e.id === id && e.path === spec.path);
         if (
           !result ||
+          (spec.status === "verified" && !options.proposal?.complete) ||
           result.to !== spec.status ||
           result.from !== (previous.get(id)?.status ?? null)
         ) {
@@ -56,7 +92,7 @@ export function checkChanges(
           });
         }
       }
-      continue;
+      if (spec.contract !== old?.contract || spec.status === "retired") continue;
     }
     for (const file of diff.paths) {
       if (!spec.implementation.some((p) => file === p || file.startsWith(p + "/"))) continue;

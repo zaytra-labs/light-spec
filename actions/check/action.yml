@@ -14,20 +14,19 @@ runs:
   steps:
     - shell: bash
       env:
-        BASE: ${{ inputs.base }}
+        BASE: ${{ inputs.base || github.event.pull_request.base.sha || github.event.before }}
         RESULTS: ${{ inputs.results }}
       run: |
         set -euo pipefail
         cli=./node_modules/.bin/light-spec
-        "$cli" specs validate --structure-only
         args=()
-        if [[ -n "$BASE" ]]; then
-          args+=(--base "$BASE")
-          "$cli" specs check-changes --structure-only --base "$BASE"
-        fi
+        if [[ -n "$BASE" && ! "$BASE" =~ ^0+$ ]]; then args+=(--base "$BASE"); fi
         if [[ -n "$RESULTS" ]]; then
           args+=(--results "$RESULTS")
+          "$cli" specs validate --results "$RESULTS"
+          "$cli" test check --require-complete "${args[@]}"
         else
-          args+=(--static)
+          "$cli" specs validate
+          "$cli" test check --static "${args[@]}"
         fi
-        "$cli" test check "${args[@]}"
+        "$cli" specs check-changes "${args[@]}"

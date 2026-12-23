@@ -67,3 +67,7 @@ A passing run can verify an active document. A later failure degrades it. A reti
 #### SC-r003 — Non-passing observations
 
 An interruption or skip prevents complete coverage. A timeout counts as a failure.
+
+#### SC-r004 — Uncovered verified requirements
+
+A verified document has one unlinked scenario. Meeting the aggregate coverage threshold cannot make that claim valid.

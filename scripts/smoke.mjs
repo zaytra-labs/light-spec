@@ -128,7 +128,11 @@ recordExecution({annotations: []}, {operation: "Query.shipping",status: "ok"});
   assert.equal(check("specs", "record-results", results).changes.length, 0);
   git("add", doc);
   run("git", ["commit", "-m", "Record passing result"], { LIGHT_SPEC_RESULTS: results });
-  assert.equal(check("specs", "check-changes", "--base", initial, "--structure-only").passed, true);
+  spec("test", "run", "--", process.execPath, "--test", "tests/shipping.test.mjs");
+  assert.equal(
+    check("specs", "check-changes", "--base", initial, "--results", results).passed,
+    true,
+  );
   const original = get(test);
   put(test, original.replace("shipping(50)", "shipping(49)"));
   const stale = spawnSync(cli, ["specs", "record-results", results], {
