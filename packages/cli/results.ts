@@ -11,7 +11,7 @@ import {
 import { tmpdir } from "node:os";
 import { join, relative, resolve } from "node:path";
 import { spawnSync } from "node:child_process";
-import { fileURLToPath } from "node:url";
+import { invocation, runnerArgs, type CommandOptions } from "./commands.js";
 import { z } from "zod";
 import {
   contracts,
@@ -103,8 +103,7 @@ export function identify(
     "identity",
   );
 }
-export interface RunOptions {
-  runner?: string;
+export interface RunOptions extends CommandOptions {
   part?: string;
   topology?: string;
   mode?: string;
@@ -113,8 +112,13 @@ export interface RunOptions {
   surfaces?: string;
 }
 export function runCommand(root: string, config: Config, options: RunOptions, command: string[]) {
-  const runner = options.runner ?? "node",
-    part = options.part ?? runner;
+  const { runner, command: argv } = invocation(options, command);
+  const args = runnerArgs(root, runner, argv);
+  const part =
+    options.part ??
+    (runner === "external" && config.requiredParts?.length === 1
+      ? config.requiredParts[0]!
+      : runner);
   if (!/^[a-zA-Z0-9][a-zA-Z0-9_.-]*$/.test(part)) fail("PART", part);
   if (config.requiredParts && !config.requiredParts.includes(part)) fail("UNEXPECTED_PART", part);
   const target = options.results ?? config.results ?? ".light-spec/results";
@@ -125,19 +129,6 @@ export function runCommand(root: string, config: Config, options: RunOptions, co
   const identity = identify(root, config, options.topology, options.runId, options.surfaces);
   const spool = mkdtempSync(join(tmpdir(), "light-spec-"));
   try {
-    const path = fileURLToPath(new URL("../reporters/node.js", import.meta.url));
-    const args = command.length ? [...command] : [process.execPath, "--test"];
-    if (runner === "node") {
-      if (!args.includes("--test")) fail("COMMAND", "The Node runner expects node --test [files]");
-      args.splice(
-        args.indexOf("--test") + 1,
-        0,
-        "--test-reporter=spec",
-        "--test-reporter-destination=stdout",
-        "--test-reporter=" + path,
-        "--test-reporter-destination=stderr",
-      );
-    } else if (!command.length) fail("COMMAND", "Provide a test command after --");
     write(root, marker, identity.runId + "\n", true);
     const child = spawnSync(args[0]!, args.slice(1), {
       cwd: root,
@@ -147,23 +138,16 @@ export function runCommand(root: string, config: Config, options: RunOptions, co
         LIGHT_SPEC_ROOT: realpathSync(root),
         LIGHT_SPEC_MODE: options.mode ?? "default",
         LIGHT_SPEC_SPOOL: spool,
+        ...(runner === "external" && {
+          LIGHT_SPEC_RESULTS: spool,
+          LIGHT_SPEC_IDENTITY: JSON.stringify(identity),
+          LIGHT_SPEC_PART: part,
+          LIGHT_SPEC_RUN_ID: identity.runId,
+        }),
       },
     });
     if (child.error) throw child.error;
-    const fragments = readdirSync(spool)
-      .sort()
-      .map((f) =>
-        parseData(
-          z.strictObject({
-            runner: z.literal(runner),
-            complete: z.boolean(),
-            tests: contracts.result.array(),
-          }),
-          json(local(spool, f)),
-          f,
-        ),
-      );
-    const tests = fragments.flatMap((f) => f.tests);
+    const { tests, complete, producer } = collect(spool, runner, identity, part);
     if (!tests.length) fail("NO_RESULTS", "No tests reported. Check your reporter configuration.");
     if (
       !sameIdentity(
@@ -172,8 +156,7 @@ export function runCommand(root: string, config: Config, options: RunOptions, co
       )
     )
       fail("CHANGED_INPUTS", "Project changed during the test run");
-    const complete = child.status === 0 && fragments.every((f) => f.complete);
-    const report = commandReport(identity, part, runner, tests, complete);
+    const report = commandReport(identity, part, producer, tests, child.status === 0 && complete);
     write(root, file, JSON.stringify(report, null, 2) + "\n", true);
     rmSync(local(root, marker));
     console.log("Recorded " + tests.length + " tests in " + file);
@@ -181,6 +164,33 @@ export function runCommand(root: string, config: Config, options: RunOptions, co
   } finally {
     rmSync(spool, { recursive: true, force: true });
   }
+}
+
+function collect(spool: string, runner: string, identity: Identity, part: string) {
+  if (runner === "external") {
+    const runs = readRuns(spool);
+    if (runs.length !== 1) fail("EXTERNAL_REPORT", "Expected one v1 report in LIGHT_SPEC_RESULTS");
+    const run = runs[0]!;
+    if (run.part !== part || !sameIdentity(identity, run.identity))
+      fail(
+        "EXTERNAL_REPORT",
+        "The external report must match LIGHT_SPEC_IDENTITY and LIGHT_SPEC_PART",
+      );
+    return { tests: run.tests, complete: run.complete, producer: run.runner };
+  }
+  const fragment = z.strictObject({
+    runner: z.literal(runner),
+    complete: z.boolean(),
+    tests: contracts.result.array(),
+  });
+  const fragments = readdirSync(spool)
+    .sort()
+    .map((f) => parseData(fragment, json(local(spool, f)), f));
+  return {
+    tests: fragments.flatMap((f) => f.tests),
+    complete: fragments.every((f) => f.complete),
+    producer: runner,
+  };
 }
 
 function paths(directory: string) {

@@ -71,6 +71,11 @@ function isFailure(test: TestResult) {
   return test.status === "failed" || test.status === "timedOut";
 }
 function matchesTitle(t: TestCase, r: TestResult) {
+  if (
+    r.suites &&
+    (r.suites.length !== (t.suites?.length ?? 0) || r.suites.some((s, i) => s !== t.suites?.[i]))
+  )
+    return false;
   if (t.title === r.title || r.title.endsWith(" " + t.title)) return true;
   if (!t.parameterized || !t.scenarios.length) return false;
   // An expanded parameter may change a placeholder, never the surrounding literal title or ID.

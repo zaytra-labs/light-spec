@@ -4,6 +4,7 @@ type: contract
 title: CLI and examples
 implementation:
   - packages/cli/index.ts
+  - packages/cli/commands.ts
   - packages/cli/project.ts
   - packages/cli/main.ts
   - packages/cli/results.ts
@@ -58,3 +59,7 @@ The fingerprint must bind files across languages and exclude ignored environment
 #### SC-x009 — Missing observations
 
 An implementation under a directory named `build` is visible. A runtime check before the first run explains how to collect evidence or check links.
+
+#### SC-x010 — External commands
+
+An external test producer must supply exactly one native report matching the wrapper's input identity and part. A missing, extra or mismatched report cannot expose older successful results.

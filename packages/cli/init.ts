@@ -3,6 +3,7 @@ import { resolve } from "node:path";
 import { fail } from "../core/contracts.js";
 import { local, read, write } from "./io.js";
 import { git } from "./git.js";
+import { invocation, type CommandOptions } from "./commands.js";
 export const rules = `# Executable specifications
 
 Read the effective contract with \`light-spec specs compose <id>\` before changing behavior.
@@ -46,7 +47,12 @@ set -eu
 bin="./node_modules/.bin/light-spec"
 if [ ! -x "$bin" ]; then bin=light-spec; fi
 `;
-const template = `name: Light Spec
+function template(options: CommandOptions) {
+  const { runner, command } = invocation(options);
+  const argv = JSON.stringify(command);
+  if (argv.includes("${{"))
+    fail("COMMAND", "GitHub expressions are not allowed in generated commands");
+  return `name: Light Spec
 on: [pull_request, push]
 permissions:
   contents: read
@@ -63,7 +69,11 @@ jobs:
           node-version: 24
       - run: npm ci
       - run: ./node_modules/.bin/light-spec specs validate
-      - run: ./node_modules/.bin/light-spec test run -- node --test
+      - name: Run tests
+        env:
+          LIGHT_SPEC_RUNNER: ${JSON.stringify(runner)}
+          LIGHT_SPEC_COMMAND: ${JSON.stringify(argv)}
+        run: ./node_modules/.bin/light-spec test run --runner "$LIGHT_SPEC_RUNNER" --test-command "$LIGHT_SPEC_COMMAND"
       - if: success() || failure()
         env:
           BASE: \${{ github.event.pull_request.base.sha || github.event.before }}
@@ -75,9 +85,15 @@ jobs:
           "$cli" test check --require-complete "\${args[@]}"
           "$cli" specs check-changes "\${args[@]}"
 `;
+}
 export function init(
   root: string,
-  options: { hooks?: boolean; ci?: boolean; example?: boolean; dryRun?: boolean } = {},
+  options: CommandOptions & {
+    hooks?: boolean;
+    ci?: boolean;
+    example?: boolean;
+    dryRun?: boolean;
+  } = {},
 ) {
   const planned = new Map<string, string>([
     ["light-spec.yml", "protocol: 1\nprofile: standard\nthresholds:\n  scenarios: 80\n"],
@@ -93,7 +109,9 @@ export function init(
     planned.set("specs/canonical/shipping.md", example);
     planned.set("tests/shipping.test.mjs", exampleTest);
   }
-  if (options.ci) planned.set(".github/workflows/light-spec.yml", template);
+  if (!options.ci && (options.runner !== undefined || options.testCommand !== undefined))
+    fail("FLAGS", "Use --ci to configure a test command");
+  if (options.ci) planned.set(".github/workflows/light-spec.yml", template(options));
   const ignore = ["node_modules/", "*.tgz", ".light-spec/", "specs/system/"];
   const previous = existsSync(local(root, ".gitignore")) ? read(root, ".gitignore") : "";
   const extra = ignore.filter((line) => !previous.split(/\r?\n/).includes(line));

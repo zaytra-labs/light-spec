@@ -8,6 +8,13 @@ on:
       base:
         type: string
         default: ""
+      runner:
+        type: string
+        default: "node"
+      test-command:
+        description: Test command as a JSON array of arguments
+        type: string
+        default: "[]"
       run-tests:
         type: boolean
         default: true
@@ -38,7 +45,10 @@ jobs:
           "$cli" test check --static "${args[@]}"
           if [[ "$RUN_TESTS" == false ]]; then "$cli" specs check-changes "${args[@]}"; fi
       - if: inputs.run-tests
-        run: ./node_modules/.bin/light-spec test run -- node --test
+        env:
+          LIGHT_SPEC_RUNNER: ${{ inputs.runner }}
+          LIGHT_SPEC_COMMAND: ${{ inputs.test-command }}
+        run: ./node_modules/.bin/light-spec test run --runner "$LIGHT_SPEC_RUNNER" --test-command "$LIGHT_SPEC_COMMAND"
       - if: inputs.run-tests && !cancelled()
         env:
           BASE: ${{ inputs.base || github.event.pull_request.base.sha || github.event.before }}

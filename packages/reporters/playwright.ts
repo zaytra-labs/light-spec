@@ -5,7 +5,13 @@ interface Annotation {
   type: string;
   description?: string;
 }
+interface Suite {
+  type: string;
+  title: string;
+  parent?: Suite;
+}
 interface Case {
+  parent?: Suite;
   id: string;
   title: string;
   location: { file: string };
@@ -34,6 +40,10 @@ export default class PlaywrightReporter {
   }
   onTestEnd(test: Case, result: Result) {
     const entry = row(test.location.file, test.title, result.status);
+    const suites: string[] = [];
+    for (let s = test.parent; s; s = s.parent)
+      if (s.type === "describe" && s.title) suites.unshift(s.title);
+    entry.suites = suites;
     const scenarios: string[] = [],
       ui: string[] = [],
       surfaces: string[] = [];

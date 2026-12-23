@@ -43,7 +43,9 @@ app
   .description("Set up a project without overwriting existing files")
   .option("--example", "Add an executable Node example")
   .option("--hooks", "Activate Git hooks")
-  .option("--ci", "Install a pull request workflow for npm and Node")
+  .option("--ci", "Install a pull request workflow for npm projects")
+  .option("--runner <name>", "CI runner (node, jest, vitest, playwright or external)")
+  .option("--test-command <json>", "CI test command as a JSON array")
   .option("--dry-run", "Preview filesystem changes")
   .action((opts) => output(init(context().root, opts)));
 
@@ -184,7 +186,8 @@ test
   .command("run [command...]")
   .description("Collect reports. Pass the test command after --")
   .option("--part <name>")
-  .option("--runner <name>", "node, jest, vitest or playwright", "node")
+  .option("--runner <name>", "node, jest, vitest, playwright or external", "node")
+  .option("--test-command <json>", "Command as JSON argv, instead of arguments after --")
   .option("--results <path>")
   .option("--mode <mode>")
   .option("--topology <name>")

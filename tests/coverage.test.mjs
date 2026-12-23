@@ -238,3 +238,19 @@ test("SC-r003 skips and interruptions block completeness and timeouts count as f
   assert.ok(codes(result("interrupted").report).includes("INCOMPLETE_RUN"));
   assert.equal(result("timedOut").outcomes.get("SC-free"), "failed");
 });
+
+test("SC-t009 Playwright suite paths disambiguate equal titles and reject the wrong group", () => {
+  const paths = [
+    ["Prices", "Retail"],
+    ["Prices", "Wholesale"],
+  ];
+  const declarations = paths.map((suites) => ({ ...tests[0], suites }));
+  const rows = paths.map((suites) => ({ ...sample, suites }));
+  const analyzeRows = (...results) =>
+    check({ tests: declarations, evidence: make(...results), requireComplete: true });
+  assert.equal(analyzeRows(...rows).report.complete, true);
+  assert.ok(codes(analyzeRows(sample).report).includes("AMBIGUOUS_TEST"));
+  const wrong = analyzeRows(rows[0], { ...sample, suites: ["Wholesale"] }).report;
+  assert.equal(wrong.complete, false);
+  assert.ok(codes(wrong).includes("UNLINKED_RESULT"));
+});

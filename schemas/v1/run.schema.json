@@ -68,6 +68,9 @@
             ],
             "$ref": "#/$defs/__schema0"
           },
+          "suites": {
+            "$ref": "#/$defs/__schema1"
+          },
           "title": {
             "$ref": "#/$defs/__schema0"
           },

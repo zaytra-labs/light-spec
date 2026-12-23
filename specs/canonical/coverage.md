@@ -7,6 +7,7 @@ implementation:
   - packages/core/evidence.ts
   - packages/adapter-typescript
   - packages/reporters
+  - scripts/runner-smoke.mjs
 status: verified
 ---
 
@@ -51,6 +52,10 @@ Four out of five meets eighty percent. A stricter threshold fails even when disp
 #### SC-t008 — Disabled declarations
 
 A runner emits a skipped observation for a disabled case alongside an active test. Only the active test contributes to completeness.
+
+#### SC-t009 — Nested test titles
+
+Playwright must preserve the ordered describe path for identical test titles. A result in a different group cannot count for a declaration.
 
 ### BR-runs — Combine evidence
 

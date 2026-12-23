@@ -5,6 +5,7 @@ title: Project integration
 implementation:
   - packages/cli/git.ts
   - packages/cli/init.ts
+  - .github/workflows/check.yml
   - packages/core/changes.ts
   - packages/cli/bundle.ts
   - packages/cli/io.ts
@@ -56,6 +57,10 @@ Deleting an active document in the same change as its implementation fails the c
 #### SC-c010 — Mandatory checks
 
 The generated and supplied CI workflows must check claims with current test evidence. A diagnostic structure-only check cannot serve as a merge gate.
+
+#### SC-c011 — Test commands in CI
+
+Both CI templates must select an installed runner and pass literal command arguments without interpolating user-controlled text as shell commands or workflow expressions. Invalid arguments fail before any files are written.
 
 ### BR-sync — Deliver public contracts
 

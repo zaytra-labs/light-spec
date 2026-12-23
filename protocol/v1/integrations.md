@@ -71,7 +71,7 @@ npx light-spec test run --runner playwright -- npx playwright test \
   --reporter=list,light-spec/reporters/playwright
 ```
 
-These are alternatives for a single-runner project. If a runner only accepts a path, use `node -p "require.resolve('light-spec/reporters/jest')"` with the appropriate adapter name and pass the resolved file instead. For multiple local jobs choose a shared `--run-id` and a distinct `--part` per invocation. Use the same `--topology` for all parts. In GitHub Actions let the wrapper use the run ID and attempt. A later intentional retry should run all parts again.
+For a single runner you can also use `test run --runner jest`, `--runner vitest` or `--runner playwright` alone. The defaults run the local executable with `--runInBand`, `run` or `test` respectively. Supply a custom argv after `--` or as `--test-command '["./node_modules/.bin/vitest","run","tests/pricing"]'`. A configured reporter flag must include the Light Spec reporter. In its absence the wrapper adds one automatically. The Node runner expects a direct `node --test` invocation. If a runner only accepts a path, use `node -p "require.resolve('light-spec/reporters/jest')"` with the appropriate adapter name and pass the resolved file instead. For multiple local jobs choose a shared `--run-id` and a distinct `--part` per invocation. Use the same `--topology` for all parts. In GitHub Actions let the wrapper use the run ID and attempt. A later intentional retry should run all parts again.
 
 ```sh
 npx light-spec test run --part unit --run-id trial-1 -- node --test tests/unit.test.mjs
@@ -139,6 +139,8 @@ The project decides which tests count as browser flows. A path or annotation can
 
 Generate a catalog matching `schemas/v1/catalog.schema.json`. Give each test an unambiguous file, suite path and title. Emit a native JSON envelope per part matching `run.schema.json`. Obtain the identity with `light-spec test identity --run-id ci-15` immediately before running the tests. Repeat the command with the same run ID afterwards and reject any difference. Collect the result file outside the source set. Run `test check --results <directory>` as for the bundled runners.
 
+Alternatively use `light-spec test run --runner external --part python -- python3 -B test_price.py`. The wrapper exports `LIGHT_SPEC_ROOT`, `LIGHT_SPEC_IDENTITY` (JSON), `LIGHT_SPEC_RUN_ID`, `LIGHT_SPEC_PART`, `LIGHT_SPEC_MODE` and a fresh `LIGHT_SPEC_RESULTS` directory. Write exactly one v1 report there with the supplied identity and part. If the project lists one required part, it is the default for this runner. The wrapper validates that identity, checks the inputs again and transfers the observations to the normal results directory. A nonzero process exit prevents a complete run.
+
 ## Provider and consumer
 
 In the provider project run `light-spec specs bundle --namespace shop --output shop.json`. Distribute this file with a versioned package. The command refuses to overwrite an existing output. In the consumer, configure the installed path.
@@ -156,7 +158,7 @@ Run `light-spec specs sync --dry-run` and inspect the plan. Run a full `specs sy
 
 ## GitHub Actions
 
-`init --ci` generates a read-only npm and Node workflow. It assumes a committed lockfile and local CLI dependency. Add a system-only sync before validation in a provider-based project. The repository also offers a composite `actions/check` for an already installed project and two reusable workflows. Replace `COMMIT_SHA` with a reviewed commit from the Light Spec repository before use.
+`init --ci` generates an npm workflow with read-only repository permissions. For example, `light-spec init --ci --runner vitest --test-command '["./node_modules/.bin/vitest","run","tests/pricing"]'` selects Vitest and a specific directory. Choose `node` (default), `jest`, `vitest`, `playwright` or `external`. Set up any additional language runtimes, browsers and services in your job. Only run commands from trusted workflow configuration. It assumes a committed lockfile and local CLI dependency. Add a system-only sync before validation in a provider-based project. The repository also offers a composite `actions/check` for an already installed project and two reusable workflows. Replace `COMMIT_SHA` with a reviewed commit from the Light Spec repository before use.
 
 ```yaml
 name: Contracts
@@ -169,6 +171,9 @@ permissions:
 jobs:
   verify:
     uses: zaytra-labs/light-spec/.github/workflows/check.yml@COMMIT_SHA
+    with:
+      runner: vitest
+      test-command: '["./node_modules/.bin/vitest","run"]'
   statuses:
     if: github.event_name == 'push' && github.ref == 'refs/heads/main' && !cancelled()
     needs: verify

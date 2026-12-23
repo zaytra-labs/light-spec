@@ -97,6 +97,7 @@ const execution = z.strictObject({
 });
 const result = z.strictObject({
   file: path,
+  suites: ids.optional(),
   title: text,
   status: z.enum(["passed", "failed", "skipped", "timedOut", "interrupted"]),
   mode: text,
