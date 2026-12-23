@@ -1,0 +1,27 @@
+{
+  "version": 1,
+  "files": {
+    ".gitignore": ".venv/\n",
+    ".venv/lib/x.py": "generated\n",
+    "build/tools.c": "int value(void) { return 7; }\n",
+    "lib/quote.vue": "<p>Price</p>\n",
+    "notes.md": "Excluded notes\n",
+    "pyproject.toml": "[project]\nname = \"sample\"\n",
+    "requirements.txt": "example==1.0\n",
+    "specs/canonical/cost.md": "---\nid: cost\ntype: library\ntitle: Pricing\nstatus: failed\n---\n"
+  },
+  "selected": [
+    ".gitignore",
+    "build/tools.c",
+    "lib/quote.vue",
+    "pyproject.toml",
+    "requirements.txt",
+    "specs/canonical/cost.md"
+  ],
+  "normalized": {
+    "specs/canonical/cost.md": "{\"id\":\"cost\",\"type\":\"library\",\"title\":\"Pricing\"}\n"
+  },
+  "expected": "4ec80bb8071366f3aa17786bad8df1796c6a560f8f0a200c4228f887cfc1a9bf",
+  "external": "{\"version\":1,\"operations\":[]}\n",
+  "withExternal": "e4863ae6a9cda260494eda62d6cbbbbb84adc966bec143b6098ddd72cc55c4d0"
+}

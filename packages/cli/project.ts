@@ -1,0 +1,205 @@
+import { existsSync, readFileSync, statSync } from "node:fs";
+import { resolve, dirname } from "node:path";
+import { parse } from "yaml";
+import { profileFor } from "./profiles.js";
+import {
+  contracts,
+  parseData,
+  fail,
+  type Config,
+  type Snapshot,
+  type TestCase,
+  type Violation,
+} from "../core/contracts.js";
+import { buildGraph } from "../core/graph.js";
+import { scanTests, readTags, type UiTag } from "../adapter-typescript/index.js";
+import { files, read, local, json, sourceFilter, hash } from "./io.js";
+
+export interface Options {
+  root: string;
+  profile?: string;
+  surfaces?: string;
+  structureOnly?: boolean;
+}
+export function configuration({ root, profile }: Options): Config {
+  const name = profileFor(profile)?.file ?? "light-spec.yml";
+  const present = existsSync(local(root, name));
+  const source = present ? parse(read(root, name), { maxAliasCount: 0 }) : {};
+  if (!source || typeof source !== "object" || Array.isArray(source))
+    fail("CONFIG", name + " must contain a mapping");
+  const adapter = profileFor(profile ?? source.profile);
+  const config: Config = parseData(
+    adapter?.schema ?? contracts.config,
+    {
+      ...(!present || adapter ? { protocol: 1 } : {}),
+      ...source,
+      ...(profile ? { profile } : {}),
+    },
+    name,
+  );
+  if (config.requiredParts && new Set(config.requiredParts).size !== config.requiredParts.length)
+    fail("CONFIG", "Duplicate required part");
+  if (config.tests?.catalogSources && !config.tests.catalog)
+    fail("CONFIG", "tests.catalogSources requires tests.catalog");
+  return config;
+}
+export function canonical(root: string) {
+  return Object.fromEntries(
+    files(root, ["specs/canonical/**/*.md"]).map((f) => [f, read(root, f)]),
+  );
+}
+export function projectGraph(
+  options: Options,
+  config = configuration(options),
+  snapshot?: Snapshot,
+) {
+  const { root } = options;
+  const source = snapshot?.files ?? files(root, ["**/*"]);
+  const docs = snapshot?.documents ?? canonical(root);
+  const adapter = profileFor(config.profile);
+  if (!Object.keys(docs).length)
+    fail("EMPTY_PROJECT", "Add a contract in specs/canonical/ or run light-spec init --example.");
+  const paths = new Set<string>();
+  for (const file of source) {
+    paths.add(file);
+    for (let p = dirname(file); p !== "." && !paths.has(p); p = dirname(p)) paths.add(p);
+  }
+  const problem = adapter?.composition(source)[0];
+  if (problem) fail(problem.code, problem.message);
+  return buildGraph(docs, {
+    ...adapter?.graph,
+    files: paths,
+    structureOnly: options.structureOnly && !!adapter,
+  });
+}
+
+export function surfaceData(input: unknown, profile?: string) {
+  const adapter = profileFor(profile);
+  return parseData(
+    contracts.surfaces,
+    adapter ? adapter.manifest(input) : input,
+    "surface manifest",
+  ).operations;
+}
+export function inventory(options: Options, config: Config) {
+  const file = options.surfaces
+    ? resolve(options.surfaces)
+    : config.surfaces
+      ? local(options.root, config.surfaces)
+      : undefined;
+  return file ? surfaceData(json(file), config.profile) : undefined;
+}
+const commonInclude = ["**/*.{spec,test}.{ts,tsx,mts,cts,js,jsx,mjs,cjs}"];
+const exclude = ["**/e2e/archive/**", "**/{__generated__,generated}/**"];
+function sourceHashes(root: string, paths: string[]) {
+  return Object.fromEntries(
+    [...new Set(paths)].sort().map((path) => {
+      const file = local(root, path);
+      if (!statSync(file, { throwIfNoEntry: false })?.isFile())
+        fail("STALE_CATALOG", path + " is missing. Regenerate the test catalog.");
+      return [path, hash(readFileSync(file))];
+    }),
+  );
+}
+
+export function exportCatalog(root: string, config: Config) {
+  const { tests, catalogFiles } = scanProject(root, config);
+  return {
+    version: 1,
+    sources: sourceHashes(root, [...catalogFiles, ...tests.map((t) => t.file)]),
+    tests,
+  };
+}
+
+export function scanProject(root: string, config: Config) {
+  const adapter = profileFor(config.profile);
+  const visible = sourceFilter(root);
+  const sources = (root: string, patterns: string[], exclude: string[]) =>
+    files(root, patterns, exclude).filter(visible);
+  const diagnostics: Violation[] = [];
+  const tests: TestCase[] = [];
+  const catalogFiles: string[] = [];
+  if (config.tests?.catalog) {
+    const catalog = parseData(
+      contracts.catalog,
+      json(local(root, config.tests.catalog)),
+      "test catalog",
+    );
+    const bound = catalog.sources;
+    if (!bound)
+      fail("STALE_CATALOG", "Include SHA-256 sources when generating a file-based test catalog.");
+    catalogFiles.push(...Object.keys(bound));
+    const selected = config.tests.catalogSources
+      ? sources(root, config.tests.catalogSources, [])
+      : catalogFiles;
+    const expected = sourceHashes(root, [...selected, ...catalog.tests.map((t) => t.file)]);
+    for (const path of new Set([...Object.keys(expected), ...catalogFiles])) {
+      if (
+        !Object.hasOwn(expected, path) ||
+        !Object.hasOwn(bound, path) ||
+        expected[path] !== bound[path]
+      )
+        fail("STALE_CATALOG", path + " changed. Regenerate the test catalog.");
+    }
+    tests.push(...catalog.tests);
+  }
+  const unit = sources(
+    root,
+    config.tests?.include ?? (config.tests?.catalog ? [] : (adapter?.include ?? commonInclude)),
+    exclude,
+  );
+  const e2e = sources(
+    root,
+    config.tests?.e2e ??
+      (config.tests?.catalog ? [] : (adapter?.e2e ?? ["e2e/**/*.{spec,test}.{ts,js,mjs,tsx}"])),
+    exclude,
+  );
+  const browser = new Set(
+    sources(root, config.tests?.browser ?? ["e2e/**/browser/**/*.{ts,js,mjs,tsx}"], exclude),
+  );
+  const e2eSet = new Set(e2e);
+  for (const path of [...new Set([...unit, ...e2e])].sort()) {
+    const isEnd = e2eSet.has(path);
+    if (config.strictLayout && isEnd && !(adapter?.layout(path) ?? path.startsWith("e2e/")))
+      diagnostics.push({ code: "LAYOUT", message: path });
+    tests.push(
+      ...scanTests(
+        read(root, path),
+        path,
+        isEnd ? "e2e" : "unit",
+        browser.has(path),
+        adapter?.unit(path),
+        adapter?.scanner,
+      ),
+    );
+  }
+  for (const path of Object.keys(config.requiredModes ?? {})) {
+    if (!tests.some((t) => t.file === path && !t.empty))
+      diagnostics.push({ code: "UNKNOWN_MODE_TARGET", message: path });
+  }
+  const ui: UiTag[] = [];
+  const undeclaredPages: string[] = [];
+  for (const file of sources(root, config.tests?.ui ?? adapter?.ui ?? [], [
+    ...exclude,
+    "**/__tests__/**",
+    "**/*.{spec,test,d,generated}.{ts,tsx}",
+  ])) {
+    const problems: string[] = [];
+    const { reason, declarations } = readTags(file, read(root, file), problems);
+    if (!reason && !declarations.length && /(^|\/)page\.tsx$/.test(file))
+      undeclaredPages.push(file);
+    ui.push(...declarations);
+    diagnostics.push(...problems.map((message) => ({ code: "UI", message })));
+  }
+  return { tests, catalogFiles, ui, diagnostics, undeclaredPages };
+}
+
+export function validateLinks(graph: ReturnType<typeof projectGraph>, tests: TestCase[]) {
+  const linked = new Set(tests.filter((t) => !t.empty).flatMap((t) => t.scenarios));
+  for (const doc of graph.documents) {
+    if (doc.frontmatter.status !== "verified") continue;
+    for (const rule of doc.rules)
+      for (const sc of rule.scenarios)
+        if (!linked.has(sc.id)) fail("UNLINKED_VERIFIED", doc.path + ": " + sc.id);
+  }
+}

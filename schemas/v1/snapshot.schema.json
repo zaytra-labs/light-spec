@@ -1,0 +1,57 @@
+{
+  "$id": "https://raw.githubusercontent.com/zaytra-labs/light-spec/main/schemas/v1/snapshot.schema.json",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "properties": {
+    "version": {
+      "type": "number",
+      "const": 1
+    },
+    "files": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/__schema0"
+      }
+    },
+    "documents": {
+      "type": "object",
+      "propertyNames": {
+        "allOf": [
+          {
+            "pattern": "\\S"
+          },
+          {
+            "pattern": "^(?!.*(?:^|\\/)\\.[gG][iI][tT](?:\\/|$))(?!\\/|[a-zA-Z]:)(?!.*(?:^|\\/)\\.{1,2}(?:\\/|$))(?!.*\\/\\/)(?!.*\\/$)[^\\\\\\x00-\\x1f]+$"
+          },
+          {
+            "pattern": "^specs\\/canonical\\/.+\\.md$"
+          }
+        ],
+        "$ref": "#/$defs/__schema0"
+      },
+      "additionalProperties": {
+        "type": "string"
+      }
+    }
+  },
+  "required": [
+    "version",
+    "files",
+    "documents"
+  ],
+  "additionalProperties": false,
+  "$defs": {
+    "__schema0": {
+      "type": "string",
+      "allOf": [
+        {
+          "pattern": "\\S"
+        },
+        {
+          "pattern": "^(?!.*(?:^|\\/)\\.[gG][iI][tT](?:\\/|$))(?!\\/|[a-zA-Z]:)(?!.*(?:^|\\/)\\.{1,2}(?:\\/|$))(?!.*\\/\\/)(?!.*\\/$)[^\\\\\\x00-\\x1f]+$"
+        }
+      ]
+    }
+  },
+  "title": "Light Spec v1 / snapshot"
+}

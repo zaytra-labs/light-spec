@@ -1,0 +1,311 @@
+{
+  "$id": "https://raw.githubusercontent.com/zaytra-labs/light-spec/main/schemas/v1/document.schema.json",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "properties": {
+    "path": {
+      "type": "string",
+      "allOf": [
+        {
+          "pattern": "\\S"
+        },
+        {
+          "pattern": "^(?!.*(?:^|\\/)\\.[gG][iI][tT](?:\\/|$))(?!\\/|[a-zA-Z]:)(?!.*(?:^|\\/)\\.{1,2}(?:\\/|$))(?!.*\\/\\/)(?!.*\\/$)[^\\\\\\x00-\\x1f]+$"
+        },
+        {
+          "pattern": "^specs\\/canonical\\/.+\\.md$"
+        }
+      ],
+      "$ref": "#/$defs/__schema0"
+    },
+    "key": {
+      "$ref": "#/$defs/__schema2"
+    },
+    "frontmatter": {
+      "oneOf": [
+        {
+          "type": "object",
+          "properties": {
+            "id": {
+              "$ref": "#/$defs/__schema2"
+            },
+            "title": {
+              "$ref": "#/$defs/__schema1"
+            },
+            "status": {
+              "$ref": "#/$defs/__schema3"
+            },
+            "service": {
+              "$ref": "#/$defs/__schema4"
+            },
+            "owners": {
+              "$ref": "#/$defs/__schema5"
+            },
+            "tags": {
+              "$ref": "#/$defs/__schema7"
+            },
+            "parent": {
+              "$ref": "#/$defs/__schema8"
+            },
+            "related": {
+              "$ref": "#/$defs/__schema9"
+            },
+            "related_adrs": {
+              "$ref": "#/$defs/__schema10"
+            },
+            "depends_on": {
+              "$ref": "#/$defs/__schema11"
+            },
+            "includes": {
+              "$ref": "#/$defs/__schema12"
+            },
+            "api": {
+              "$ref": "#/$defs/__schema13"
+            },
+            "implementation": {
+              "$ref": "#/$defs/__schema14"
+            },
+            "type": {
+              "type": "string",
+              "const": "feature"
+            }
+          },
+          "required": [
+            "id",
+            "title",
+            "service",
+            "parent",
+            "type"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "id": {
+              "$ref": "#/$defs/__schema2"
+            },
+            "title": {
+              "$ref": "#/$defs/__schema1"
+            },
+            "status": {
+              "$ref": "#/$defs/__schema3"
+            },
+            "service": {
+              "$ref": "#/$defs/__schema4"
+            },
+            "owners": {
+              "$ref": "#/$defs/__schema5"
+            },
+            "tags": {
+              "$ref": "#/$defs/__schema7"
+            },
+            "parent": {
+              "$ref": "#/$defs/__schema8"
+            },
+            "related": {
+              "$ref": "#/$defs/__schema9"
+            },
+            "related_adrs": {
+              "$ref": "#/$defs/__schema10"
+            },
+            "depends_on": {
+              "$ref": "#/$defs/__schema11"
+            },
+            "includes": {
+              "$ref": "#/$defs/__schema12"
+            },
+            "api": {
+              "$ref": "#/$defs/__schema13"
+            },
+            "implementation": {
+              "$ref": "#/$defs/__schema14"
+            },
+            "type": {
+              "type": "string",
+              "enum": [
+                "index",
+                "service",
+                "rule",
+                "contract",
+                "shared",
+                "library"
+              ]
+            }
+          },
+          "required": [
+            "id",
+            "title",
+            "type"
+          ],
+          "additionalProperties": false
+        }
+      ]
+    },
+    "rules": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "pattern": "^BR-[a-z0-9]{4}$"
+          },
+          "title": {
+            "$ref": "#/$defs/__schema1"
+          },
+          "line": {
+            "type": "integer",
+            "exclusiveMinimum": 0,
+            "maximum": 9007199254740991
+          },
+          "text": {
+            "$ref": "#/$defs/__schema1"
+          },
+          "scenarios": {
+            "minItems": 1,
+            "type": "array",
+            "items": {
+              "$ref": "#/$defs/__schema15"
+            }
+          }
+        },
+        "required": [
+          "id",
+          "title",
+          "line",
+          "text",
+          "scenarios"
+        ],
+        "additionalProperties": false
+      }
+    }
+  },
+  "required": [
+    "path",
+    "key",
+    "frontmatter",
+    "rules"
+  ],
+  "additionalProperties": false,
+  "$defs": {
+    "__schema0": {
+      "allOf": [
+        {
+          "pattern": "\\S"
+        },
+        {
+          "pattern": "^(?!.*(?:^|\\/)\\.[gG][iI][tT](?:\\/|$))(?!\\/|[a-zA-Z]:)(?!.*(?:^|\\/)\\.{1,2}(?:\\/|$))(?!.*\\/\\/)(?!.*\\/$)[^\\\\\\x00-\\x1f]+$"
+        }
+      ],
+      "$ref": "#/$defs/__schema1"
+    },
+    "__schema1": {
+      "type": "string",
+      "pattern": "\\S"
+    },
+    "__schema2": {
+      "type": "string",
+      "pattern": "^[a-z0-9]{4}$"
+    },
+    "__schema3": {
+      "type": "string",
+      "enum": [
+        "verified",
+        "failed",
+        "degraded",
+        "retired"
+      ]
+    },
+    "__schema4": {
+      "type": "string",
+      "pattern": "^[a-z][a-z0-9-]*$"
+    },
+    "__schema5": {
+      "$ref": "#/$defs/__schema6"
+    },
+    "__schema6": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/__schema1"
+      }
+    },
+    "__schema7": {
+      "$ref": "#/$defs/__schema6"
+    },
+    "__schema8": {
+      "type": "string",
+      "pattern": "^\\[\\[[^\\]\\n]+\\]\\]$"
+    },
+    "__schema9": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/__schema8"
+      }
+    },
+    "__schema10": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/__schema8"
+      }
+    },
+    "__schema11": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/__schema8"
+      }
+    },
+    "__schema12": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "spec": {
+            "$ref": "#/$defs/__schema2"
+          },
+          "ref": {
+            "$ref": "#/$defs/__schema8"
+          }
+        },
+        "required": [
+          "spec",
+          "ref"
+        ],
+        "additionalProperties": false
+      }
+    },
+    "__schema13": {
+      "$ref": "#/$defs/__schema6"
+    },
+    "__schema14": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/__schema0"
+      }
+    },
+    "__schema15": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "pattern": "^SC-[a-z0-9]{4}$"
+        },
+        "title": {
+          "$ref": "#/$defs/__schema1"
+        },
+        "line": {
+          "type": "integer",
+          "exclusiveMinimum": 0,
+          "maximum": 9007199254740991
+        }
+      },
+      "required": [
+        "id",
+        "title",
+        "line"
+      ],
+      "additionalProperties": false
+    }
+  },
+  "title": "Light Spec v1 / document"
+}

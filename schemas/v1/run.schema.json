@@ -1,0 +1,179 @@
+{
+  "$id": "https://raw.githubusercontent.com/zaytra-labs/light-spec/main/schemas/v1/run.schema.json",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "properties": {
+    "version": {
+      "type": "number",
+      "const": 1
+    },
+    "identity": {
+      "type": "object",
+      "properties": {
+        "revision": {
+          "$ref": "#/$defs/__schema0"
+        },
+        "tree": {
+          "$ref": "#/$defs/__schema0"
+        },
+        "fingerprint": {
+          "type": "string",
+          "pattern": "^[a-f0-9]{64}$"
+        },
+        "topology": {
+          "$ref": "#/$defs/__schema0"
+        },
+        "runId": {
+          "$ref": "#/$defs/__schema0"
+        },
+        "attempt": {
+          "type": "integer",
+          "exclusiveMinimum": 0,
+          "maximum": 9007199254740991
+        },
+        "repository": {
+          "$ref": "#/$defs/__schema0"
+        }
+      },
+      "required": [
+        "revision",
+        "fingerprint",
+        "topology",
+        "runId",
+        "attempt"
+      ],
+      "additionalProperties": false
+    },
+    "runner": {
+      "$ref": "#/$defs/__schema0"
+    },
+    "part": {
+      "$ref": "#/$defs/__schema0"
+    },
+    "complete": {
+      "type": "boolean"
+    },
+    "tests": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "file": {
+            "allOf": [
+              {
+                "pattern": "\\S"
+              },
+              {
+                "pattern": "^(?!.*(?:^|\\/)\\.[gG][iI][tT](?:\\/|$))(?!\\/|[a-zA-Z]:)(?!.*(?:^|\\/)\\.{1,2}(?:\\/|$))(?!.*\\/\\/)(?!.*\\/$)[^\\\\\\x00-\\x1f]+$"
+              }
+            ],
+            "$ref": "#/$defs/__schema0"
+          },
+          "suites": {
+            "$ref": "#/$defs/__schema1"
+          },
+          "title": {
+            "$ref": "#/$defs/__schema0"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "passed",
+              "failed",
+              "skipped",
+              "timedOut",
+              "interrupted"
+            ]
+          },
+          "mode": {
+            "$ref": "#/$defs/__schema0"
+          },
+          "executions": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "operation": {
+                  "$ref": "#/$defs/__schema0"
+                },
+                "status": {
+                  "type": "string",
+                  "enum": [
+                    "ok",
+                    "error"
+                  ]
+                },
+                "kind": {
+                  "$ref": "#/$defs/__schema0"
+                },
+                "httpStatus": {
+                  "type": "integer",
+                  "minimum": -9007199254740991,
+                  "maximum": 9007199254740991
+                },
+                "errorCodes": {
+                  "$ref": "#/$defs/__schema1"
+                },
+                "userErrorCodes": {
+                  "$ref": "#/$defs/__schema1"
+                }
+              },
+              "required": [
+                "operation",
+                "status"
+              ],
+              "additionalProperties": false
+            }
+          },
+          "scenarios": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "pattern": "^SC-[a-z0-9]{4}$"
+            }
+          },
+          "ui": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "pattern": "^UI-[a-z0-9]{4}$"
+            }
+          },
+          "surfaces": {
+            "$ref": "#/$defs/__schema1"
+          }
+        },
+        "required": [
+          "file",
+          "title",
+          "status",
+          "mode",
+          "executions"
+        ],
+        "additionalProperties": false
+      }
+    }
+  },
+  "required": [
+    "version",
+    "identity",
+    "runner",
+    "part",
+    "complete",
+    "tests"
+  ],
+  "additionalProperties": false,
+  "$defs": {
+    "__schema0": {
+      "type": "string",
+      "pattern": "\\S"
+    },
+    "__schema1": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/__schema0"
+      }
+    }
+  },
+  "title": "Light Spec v1 / run"
+}

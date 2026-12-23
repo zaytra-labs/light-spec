@@ -1,0 +1,340 @@
+{
+  "$id": "https://raw.githubusercontent.com/zaytra-labs/light-spec/main/schemas/v1/report.schema.json",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "properties": {
+    "version": {
+      "type": "number",
+      "const": 1
+    },
+    "hasRuntimeReport": {
+      "type": "boolean"
+    },
+    "complete": {
+      "type": "boolean"
+    },
+    "passed": {
+      "type": "boolean"
+    },
+    "violations": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "code": {
+            "$ref": "#/$defs/__schema0"
+          },
+          "message": {
+            "$ref": "#/$defs/__schema0"
+          }
+        },
+        "required": [
+          "code",
+          "message"
+        ],
+        "additionalProperties": false
+      }
+    },
+    "totals": {
+      "type": "object",
+      "propertyNames": {
+        "$ref": "#/$defs/__schema0"
+      },
+      "additionalProperties": {
+        "type": "object",
+        "properties": {
+          "covered": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 9007199254740991
+          },
+          "total": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 9007199254740991
+          },
+          "ignored": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 9007199254740991
+          },
+          "percentage": {
+            "anyOf": [
+              {
+                "type": "number",
+                "minimum": 0,
+                "maximum": 100
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "required": [
+          "covered",
+          "total",
+          "ignored",
+          "percentage"
+        ],
+        "additionalProperties": false
+      }
+    },
+    "scenarios": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "scenario": {
+            "type": "object",
+            "properties": {
+              "id": {
+                "$ref": "#/$defs/__schema1"
+              },
+              "specId": {
+                "$ref": "#/$defs/__schema2"
+              },
+              "requirementId": {
+                "$ref": "#/$defs/__schema0"
+              }
+            },
+            "required": [
+              "id",
+              "specId",
+              "requirementId"
+            ]
+          },
+          "unitTests": {
+            "type": "array",
+            "items": {
+              "$ref": "#/$defs/__schema3"
+            }
+          },
+          "e2eTests": {
+            "type": "array",
+            "items": {
+              "$ref": "#/$defs/__schema3"
+            }
+          },
+          "linked": {
+            "type": "boolean"
+          },
+          "covered": {
+            "type": "boolean"
+          },
+          "runtimeStatus": {
+            "type": "string",
+            "enum": [
+              "unrun",
+              "passed",
+              "failed",
+              "skipped"
+            ]
+          }
+        },
+        "required": [
+          "scenario",
+          "unitTests",
+          "e2eTests",
+          "linked",
+          "covered",
+          "runtimeStatus"
+        ]
+      }
+    },
+    "operations": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "operation": {
+            "type": "object",
+            "properties": {
+              "id": {
+                "$ref": "#/$defs/__schema0"
+              },
+              "kind": {
+                "$ref": "#/$defs/__schema0"
+              },
+              "unitName": {
+                "$ref": "#/$defs/__schema0"
+              },
+              "unitKind": {
+                "$ref": "#/$defs/__schema0"
+              },
+              "name": {
+                "$ref": "#/$defs/__schema0"
+              },
+              "aliases": {
+                "type": "array",
+                "items": {
+                  "$ref": "#/$defs/__schema0"
+                }
+              },
+              "sourceFile": {
+                "$ref": "#/$defs/__schema3"
+              },
+              "canonicalTestFile": {
+                "$ref": "#/$defs/__schema3"
+              },
+              "group": {
+                "$ref": "#/$defs/__schema0"
+              },
+              "internal": {
+                "type": "boolean"
+              },
+              "metadata": {
+                "type": "object",
+                "propertyNames": {
+                  "$ref": "#/$defs/__schema0"
+                },
+                "additionalProperties": {}
+              }
+            },
+            "required": [
+              "id",
+              "kind",
+              "unitName",
+              "unitKind",
+              "sourceFile"
+            ],
+            "additionalProperties": false
+          },
+          "specIds": {
+            "type": "array",
+            "items": {
+              "$ref": "#/$defs/__schema2"
+            }
+          },
+          "testFiles": {
+            "type": "array",
+            "items": {
+              "$ref": "#/$defs/__schema3"
+            }
+          },
+          "linked": {
+            "type": "boolean"
+          },
+          "specified": {
+            "type": "boolean"
+          },
+          "executed": {
+            "type": "boolean"
+          },
+          "covered": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "operation",
+          "specIds",
+          "testFiles",
+          "linked",
+          "specified",
+          "executed",
+          "covered"
+        ]
+      }
+    },
+    "ui": {
+      "type": "object",
+      "properties": {
+        "items": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "file": {
+                "$ref": "#/$defs/__schema3"
+              },
+              "id": {
+                "anyOf": [
+                  {
+                    "type": "string",
+                    "pattern": "^UI-[a-z0-9]{4}$"
+                  },
+                  {
+                    "$ref": "#/$defs/__schema1"
+                  }
+                ]
+              },
+              "line": {
+                "type": "integer",
+                "exclusiveMinimum": 0,
+                "maximum": 9007199254740991
+              },
+              "tests": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "file": {
+                      "$ref": "#/$defs/__schema3"
+                    },
+                    "title": {
+                      "$ref": "#/$defs/__schema0"
+                    }
+                  },
+                  "required": [
+                    "file",
+                    "title"
+                  ]
+                }
+              },
+              "covered": {
+                "type": "boolean"
+              }
+            },
+            "required": [
+              "file",
+              "id",
+              "line",
+              "tests",
+              "covered"
+            ]
+          }
+        }
+      },
+      "required": [
+        "items"
+      ]
+    }
+  },
+  "required": [
+    "version",
+    "hasRuntimeReport",
+    "complete",
+    "passed",
+    "violations",
+    "totals",
+    "scenarios",
+    "operations",
+    "ui"
+  ],
+  "$defs": {
+    "__schema0": {
+      "type": "string",
+      "pattern": "\\S"
+    },
+    "__schema1": {
+      "type": "string",
+      "pattern": "^SC-[a-z0-9]{4}$"
+    },
+    "__schema2": {
+      "type": "string",
+      "pattern": "^[a-z0-9]{4}$"
+    },
+    "__schema3": {
+      "allOf": [
+        {
+          "pattern": "\\S"
+        },
+        {
+          "pattern": "^(?!.*(?:^|\\/)\\.[gG][iI][tT](?:\\/|$))(?!\\/|[a-zA-Z]:)(?!.*(?:^|\\/)\\.{1,2}(?:\\/|$))(?!.*\\/\\/)(?!.*\\/$)[^\\\\\\x00-\\x1f]+$"
+        }
+      ],
+      "$ref": "#/$defs/__schema0"
+    }
+  },
+  "title": "Light Spec v1 / report"
+}
