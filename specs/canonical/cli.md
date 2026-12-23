@@ -63,3 +63,7 @@ An implementation under a directory named `build` is visible. A runtime check be
 #### SC-x010 — External commands
 
 An external test producer must supply exactly one native report matching the wrapper's input identity and part. A missing, extra or mismatched report cannot expose older successful results.
+
+#### SC-x011 — Changed test sources
+
+A file-based catalog must stop contributing to coverage if a bound source changes or goes missing. Optional source globs also catch added tests. Regenerating the catalog restores valid links.

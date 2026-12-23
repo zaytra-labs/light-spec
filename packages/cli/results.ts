@@ -42,6 +42,7 @@ export function fingerprintFiles(root: string, config: Config) {
       (config.tests?.catalog ? [] : ["**/*.{spec,test}.{ts,tsx,mts,cts,js,jsx,mjs,cjs}"])),
     ...(config.tests?.e2e ?? []),
     ...(config.tests?.ui ?? []),
+    ...(config.tests?.catalogSources ?? []),
   ];
   const patterns = [...always, ...(config.inputs ?? ["**/*"])];
   const inputs = files(root, patterns, [

@@ -28,7 +28,7 @@ thresholds:
   ui: 90
 ```
 
-The default unit globs match `*.test.*` and `*.spec.*` JavaScript and TypeScript variants. E2E paths live under `e2e/`. Match `tests.browser` only against files selected as E2E. UI source scanning is opt-in. `tests.catalog` selects a JSON test catalog instead of automatic discovery, unless explicit globs add declarations. By default [the fingerprint](fingerprint.md) covers Git-visible files across source languages, including C, Vue, TOML and Python dependency manifests. Put transient caches and virtual environments in `.gitignore`. Use `inputs` to narrow the selection while retaining the required inputs.
+The default unit globs match `*.test.*` and `*.spec.*` JavaScript and TypeScript variants. E2E paths live under `e2e/`. Match `tests.browser` only against files selected as E2E. UI source scanning is opt-in. `tests.catalog` selects a JSON test catalog with source digests instead of automatic discovery, unless explicit globs add declarations. Set `tests.catalogSources` to the same globs as the generator to detect new test files. By default [the fingerprint](fingerprint.md) covers Git-visible files across source languages, including C, Vue, TOML and Python dependency manifests. Put transient caches and virtual environments in `.gitignore`. Use `inputs` to narrow the selection while retaining the required inputs.
 
 `ignore` takes a list of `{target, reason}` entries. A target can match a scenario, owning spec ID, path or operation. An asterisk matches any sequence. Exclusions require a nonempty reason. A fully excluded metric is undefined and cannot pass a configured threshold. The schema also defines separate HTTP, schedules, workflow, application capability and operation-to-spec thresholds. Set `strictMetadata` to require a scenario or browser UI target and an aspect on each E2E declaration. Set `strictLayout` for the E2E path convention.
 
@@ -139,7 +139,30 @@ The project decides which tests count as browser flows. A path or annotation can
 
 Generate a catalog matching `schemas/v1/catalog.schema.json`. Give each test an unambiguous file, suite path and title. Emit a native JSON envelope per part matching `run.schema.json`. Obtain the identity with `light-spec test identity --run-id ci-15` immediately before running the tests. Repeat the command with the same run ID afterwards and reject any difference. Collect the result file outside the source set. Run `test check --results <directory>` as for the bundled runners.
 
-Alternatively use `light-spec test run --runner external --part python -- python3 -B test_price.py`. The wrapper exports `LIGHT_SPEC_ROOT`, `LIGHT_SPEC_IDENTITY` (JSON), `LIGHT_SPEC_RUN_ID`, `LIGHT_SPEC_PART`, `LIGHT_SPEC_MODE` and a fresh `LIGHT_SPEC_RESULTS` directory. Write exactly one v1 report there with the supplied identity and part. If the project lists one required part, it is the default for this runner. The wrapper validates that identity, checks the inputs again and transfers the observations to the normal results directory. A nonzero process exit prevents a complete run.
+Alternatively use `light-spec test run --runner external --part python -- python3 -I -B node_modules/light-spec/adapters/python/light_spec_unittest.py run test_price.py`. The wrapper exports `LIGHT_SPEC_ROOT`, `LIGHT_SPEC_IDENTITY` (JSON), `LIGHT_SPEC_RUN_ID`, `LIGHT_SPEC_PART`, `LIGHT_SPEC_MODE` and a fresh `LIGHT_SPEC_RESULTS` directory. Write exactly one v1 report there with the supplied identity and part. If the project lists one required part, it is the default for this runner. The wrapper validates that identity, checks the inputs again and transfers the observations to the normal results directory. A nonzero process exit prevents a complete run.
+
+### Python unittest
+
+The included adapter uses Python 3.9+ and the standard library. Run from the Python project root. Point `adapter` at the same file in a source checkout if the CLI is installed elsewhere.
+
+```sh
+adapter=node_modules/light-spec/adapters/python/light_spec_unittest.py
+python3 -I -B "$adapter" catalog test_*.py > catalog.json
+python3 -I -B "$adapter" catalog test_*.py --check catalog.json
+npx light-spec test check --static
+npx light-spec test run --runner external --part python -- python3 -I -B "$adapter" run test_*.py
+npx light-spec test check --require-complete
+```
+
+```yaml
+protocol: 1
+tests:
+  catalog: catalog.json
+  catalogSources: ["test_*.py"]
+requiredParts: [python]
+```
+
+Use top-level `unittest.TestCase` classes, ordinary `test_*` methods and a method docstring such as `"""SC-pair surface:Query.price aspect:happy-path"""`. Omit the optional surface and aspect for a simple unit test. The catalog command parses Python source with `ast`. It leaves out unconditional skips, marks empty bodies and rejects unsupported decorators. The run command imports the selected modules, uses the unittest loader and emits the observed method, class, outcome and any `self.executions`. The adapter targets direct synchronous test cases in standalone files. Use a project-specific producer for dynamically generated tests, inheritance hierarchies, pytest fixtures or custom loaders. Review the regenerated catalog whenever a test changes.
 
 ## Provider and consumer
 

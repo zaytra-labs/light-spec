@@ -4,7 +4,7 @@ import { readFileSync, realpathSync } from "node:fs";
 import { resolve } from "node:path";
 import { compose, fail, SpecError } from "../core/index.js";
 import { check, checkLanguage, coverage, validate, hasDefaultResults } from "./index.js";
-import { configuration, scanProject, projectGraph, inventory, type Options } from "./project.js";
+import { configuration, exportCatalog, projectGraph, inventory, type Options } from "./project.js";
 import { init } from "./init.js";
 import { createBundle, sync } from "./bundle.js";
 import { scaffold } from "./scaffold.js";
@@ -165,7 +165,7 @@ test
   .option("-o, --output <file>")
   .action((o) => {
     const ctx = context();
-    show({ version: 1, tests: scanProject(ctx.root, configuration(ctx)).tests }, o.output);
+    show(exportCatalog(ctx.root, configuration(ctx)), o.output);
   });
 test
   .command("scaffold <target>")

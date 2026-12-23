@@ -6,6 +6,7 @@ implementation:
   - packages/core/coverage.ts
   - packages/core/evidence.ts
   - packages/adapter-typescript
+  - adapters/python
   - packages/reporters
   - scripts/runner-smoke.mjs
 status: verified
@@ -28,6 +29,10 @@ An empty test receives no credit and an unknown scenario produces a diagnostic.
 #### SC-t007 — External API manifest
 
 A project supplies a portable test catalog. New operations added since the base require a specification and test.
+
+#### SC-t010 — Python unittest adapter
+
+Catalog generation must inspect literal test cases without importing modules. A disabled method earns no credit, a failing assertion proposes failure and only an observed success can propose verification.
 
 ### BR-gate — Evaluate observed behavior
 

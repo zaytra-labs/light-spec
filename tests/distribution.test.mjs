@@ -1,4 +1,5 @@
 import test from "node:test";
+import { createHash } from "node:crypto";
 import assert from "node:assert/strict";
 import { symlinkSync, existsSync } from "node:fs";
 import {
@@ -86,10 +87,13 @@ test("SC-t007 accepts a portable catalog and checks a new public operation relat
   put("light-spec.yml", "protocol: 1\nsurfaces: api.json\ntests:\n  catalog: catalog.json\n");
   put("specs/canonical/order.md", example.replace("src/shipping.mjs", "src/order.py"));
   put("src/order.py", "def order(): return 42\n");
+  const source = "def test_threshold(): assert order() == 42\n";
+  put("test.py", source);
   put(
     "catalog.json",
     JSON.stringify({
       version: 1,
+      sources: { "test.py": createHash("sha256").update(source).digest("hex") },
       tests: [
         {
           file: "test.py",

@@ -65,7 +65,7 @@ Both CI templates must select an installed runner and pass literal command argum
 
 #### SC-c012 — First commit
 
-With hooks enabled an empty project must allow its initial commit. The first contract activates validation. Its starter example references a real implementation that the test imports.
+With hooks enabled an empty project must allow its initial commit. The first contract activates validation. Its starter example references a real implementation that the test imports. The package smoke test also confirms the standalone Python adapter is present.
 
 ### BR-sync — Deliver public contracts
 

@@ -86,7 +86,12 @@ const test = z.strictObject({
   parameterized: z.boolean().optional(),
   unit: text.optional(),
 });
-const catalog = z.strictObject({ version: z.literal(1), tests: z.array(test) });
+const digest = z.string().regex(/^[a-f0-9]{64}$/);
+const catalog = z.strictObject({
+  version: z.literal(1),
+  sources: z.record(path, digest).optional(),
+  tests: z.array(test),
+});
 const execution = z.strictObject({
   operation: text,
   status: z.enum(["ok", "error"]),
@@ -106,7 +111,6 @@ const result = z.strictObject({
   ui: z.array(ui).optional(),
   surfaces: ids.optional(),
 });
-const digest = z.string().regex(/^[a-f0-9]{64}$/);
 const identity = z.strictObject({
   revision: text,
   tree: text.optional(),
@@ -228,6 +232,7 @@ const config = z.strictObject({
       browser: ids.optional(),
       ui: ids.optional(),
       catalog: path.optional(),
+      catalogSources: ids.min(1).optional(),
     })
     .optional(),
   surfaces: path.optional(),

@@ -64,7 +64,8 @@ jobs:
           if-no-files-found: warn
       - name: Check external evidence from Python unittest
         run: |
-          python3 -B examples/api/test_price.py
+          (cd examples/api && python3 -I -B ../../adapters/python/light_spec_unittest.py catalog test_*.py --check catalog.json)
+          node dist/cli/main.js --root examples/api test run --runner external -- python3 -I -B ../../adapters/python/light_spec_unittest.py run test_price.py
           node dist/cli/main.js --root examples/api test check --require-complete
           node dist/cli/main.js --root examples/api specs record-results .light-spec/results --dry-run
       - run: npm run smoke

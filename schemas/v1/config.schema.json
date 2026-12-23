@@ -39,6 +39,10 @@
         },
         "catalog": {
           "$ref": "#/$defs/__schema2"
+        },
+        "catalogSources": {
+          "minItems": 1,
+          "$ref": "#/$defs/__schema1"
         }
       },
       "additionalProperties": false

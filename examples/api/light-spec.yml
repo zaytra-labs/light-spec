@@ -1,6 +1,7 @@
 protocol: 1
 tests:
   catalog: catalog.json
+  catalogSources: ["test_*.py"]
 surfaces: api.json
 requiredParts: [python]
 requireComplete: true

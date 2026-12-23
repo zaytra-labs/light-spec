@@ -1,4 +1,4 @@
-import { existsSync } from "node:fs";
+import { existsSync, readFileSync, statSync } from "node:fs";
 import { resolve, dirname } from "node:path";
 import { parse } from "yaml";
 import {
@@ -13,7 +13,7 @@ import {
 } from "../core/contracts.js";
 import { buildGraph } from "../core/graph.js";
 import { scanTests, readTags, type UiTag } from "../adapter-typescript/index.js";
-import { files, read, local, json, sourceFilter } from "./io.js";
+import { files, read, local, json, sourceFilter, hash } from "./io.js";
 
 export interface Options {
   root: string;
@@ -37,6 +37,8 @@ export function configuration({ root, profile }: Options): Config {
   );
   if (config.requiredParts && new Set(config.requiredParts).size !== config.requiredParts.length)
     fail("CONFIG", "Duplicate required part");
+  if (config.tests?.catalogSources && !config.tests.catalog)
+    fail("CONFIG", "tests.catalogSources requires tests.catalog");
   return config;
 }
 export function canonical(root: string) {
@@ -110,6 +112,26 @@ const compatInclude = [
 ];
 const commonInclude = ["**/*.{spec,test}.{ts,tsx,mts,cts,js,jsx,mjs,cjs}"];
 const exclude = ["**/e2e/archive/**", "**/{__generated__,generated}/**"];
+function sourceHashes(root: string, paths: string[]) {
+  return Object.fromEntries(
+    [...new Set(paths)].sort().map((path) => {
+      const file = local(root, path);
+      if (!statSync(file, { throwIfNoEntry: false })?.isFile())
+        fail("STALE_CATALOG", path + " is missing. Regenerate the test catalog.");
+      return [path, hash(readFileSync(file))];
+    }),
+  );
+}
+
+export function exportCatalog(root: string, config: Config) {
+  const { tests, catalogFiles } = scanProject(root, config);
+  return {
+    version: 1,
+    sources: sourceHashes(root, [...catalogFiles, ...tests.map((t) => t.file)]),
+    tests,
+  };
+}
+
 export function scanProject(root: string, config: Config) {
   const compat = config.profile === "zaytra-compat";
   const visible = sourceFilter(root);
@@ -117,12 +139,29 @@ export function scanProject(root: string, config: Config) {
     files(root, patterns, exclude).filter(visible);
   const diagnostics: Violation[] = [];
   const tests: TestCase[] = [];
+  const catalogFiles: string[] = [];
   if (config.tests?.catalog) {
     const catalog = parseData(
       contracts.catalog,
       json(local(root, config.tests.catalog)),
       "test catalog",
     );
+    const bound = catalog.sources;
+    if (!bound)
+      fail("STALE_CATALOG", "Include SHA-256 sources when generating a file-based test catalog.");
+    catalogFiles.push(...Object.keys(bound));
+    const selected = config.tests.catalogSources
+      ? sources(root, config.tests.catalogSources, [])
+      : catalogFiles;
+    const expected = sourceHashes(root, [...selected, ...catalog.tests.map((t) => t.file)]);
+    for (const path of new Set([...Object.keys(expected), ...catalogFiles])) {
+      if (
+        !Object.hasOwn(expected, path) ||
+        !Object.hasOwn(bound, path) ||
+        expected[path] !== bound[path]
+      )
+        fail("STALE_CATALOG", path + " changed. Regenerate the test catalog.");
+    }
     tests.push(...catalog.tests);
   }
   const unit = sources(
@@ -178,7 +217,7 @@ export function scanProject(root: string, config: Config) {
     ui.push(...declarations);
     diagnostics.push(...problems.map((message) => ({ code: "UI", message })));
   }
-  return { tests, ui, diagnostics, undeclaredPages };
+  return { tests, catalogFiles, ui, diagnostics, undeclaredPages };
 }
 
 export function validateLinks(graph: ReturnType<typeof projectGraph>, tests: TestCase[]) {

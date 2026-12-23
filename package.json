@@ -39,6 +39,7 @@
   },
   "files": [
     "dist",
+    "adapters/python/light_spec_unittest.py",
     "schemas/v1",
     "protocol/v1",
     "conformance/v1",

@@ -32,3 +32,7 @@ A tool without a source scanner can replay the published catalog and observation
 #### SC-v004 — Portable project identity
 
 Two implementations given the same input paths, canonical text and optional manifest must produce the published digests. A status-only edit preserves identity unless it retires the document.
+
+#### SC-v005 — Source-bound test catalogs
+
+A catalog exchanged with a filesystem project must bind each declared test path to an exact source digest. Exporting and reading a catalog preserves the declarations and hashes.

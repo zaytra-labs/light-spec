@@ -1,9 +1,13 @@
 {
   "version": 1,
+  "sources": {
+    "test_price.py": "3ff8d68c9651d2412d4269aa996794fa0589316e021c81b65bb25da9b5bef180"
+  },
   "tests": [
     {
       "file": "test_price.py",
       "title": "test_two_units",
+      "suites": ["PriceTest"],
       "scenarios": ["SC-pair"],
       "layer": "unit",
       "surfaces": ["Query.price"],

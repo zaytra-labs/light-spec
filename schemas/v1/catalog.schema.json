@@ -6,27 +6,29 @@
       "type": "number",
       "const": 1
     },
+    "sources": {
+      "type": "object",
+      "propertyNames": {
+        "$ref": "#/$defs/__schema0"
+      },
+      "additionalProperties": {
+        "type": "string",
+        "pattern": "^[a-f0-9]{64}$"
+      }
+    },
     "tests": {
       "type": "array",
       "items": {
         "type": "object",
         "properties": {
           "file": {
-            "allOf": [
-              {
-                "pattern": "\\S"
-              },
-              {
-                "pattern": "^(?!.*(?:^|\\/)\\.[gG][iI][tT](?:\\/|$))(?!\\/|[a-zA-Z]:)(?!.*(?:^|\\/)\\.{1,2}(?:\\/|$))(?!.*\\/\\/)(?!.*\\/$)[^\\\\\\x00-\\x1f]+$"
-              }
-            ],
             "$ref": "#/$defs/__schema0"
           },
           "title": {
-            "$ref": "#/$defs/__schema0"
+            "$ref": "#/$defs/__schema1"
           },
           "suites": {
-            "$ref": "#/$defs/__schema1"
+            "$ref": "#/$defs/__schema2"
           },
           "layer": {
             "type": "string",
@@ -50,10 +52,10 @@
             }
           },
           "surfaces": {
-            "$ref": "#/$defs/__schema1"
+            "$ref": "#/$defs/__schema2"
           },
           "aspects": {
-            "$ref": "#/$defs/__schema1"
+            "$ref": "#/$defs/__schema2"
           },
           "browser": {
             "type": "boolean"
@@ -65,7 +67,7 @@
             "type": "boolean"
           },
           "unit": {
-            "$ref": "#/$defs/__schema0"
+            "$ref": "#/$defs/__schema1"
           }
         },
         "required": [
@@ -90,13 +92,24 @@
   "additionalProperties": false,
   "$defs": {
     "__schema0": {
+      "allOf": [
+        {
+          "pattern": "\\S"
+        },
+        {
+          "pattern": "^(?!.*(?:^|\\/)\\.[gG][iI][tT](?:\\/|$))(?!\\/|[a-zA-Z]:)(?!.*(?:^|\\/)\\.{1,2}(?:\\/|$))(?!.*\\/\\/)(?!.*\\/$)[^\\\\\\x00-\\x1f]+$"
+        }
+      ],
+      "$ref": "#/$defs/__schema1"
+    },
+    "__schema1": {
       "type": "string",
       "pattern": "\\S"
     },
-    "__schema1": {
+    "__schema2": {
       "type": "array",
       "items": {
-        "$ref": "#/$defs/__schema0"
+        "$ref": "#/$defs/__schema1"
       }
     }
   },
