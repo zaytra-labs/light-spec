@@ -60,6 +60,8 @@ Reject missing reasons, blank reasons and template placeholders. Earlier reasons
 
 ## 3. Static model
 
+The default profile is `standard`. A profile name identifies a registered adapter. Reject unknown names. Profile-specific configuration, source layout and operation groups are extensions and require a matching adapter. The standard protocol never imports a module from the configured project.
+
 The optional `surfaces` manifest v1 supplies operations without depending on a particular application stack. Its optional `specs` index contains document keys and paths for navigation. Only canonical documents establish links to operations. Operation identity is the tuple of unit kind, unit name, kind and ID. Duplicate tuples fail. Resolve an operation by ID or alias. Prefer exact IDs and then an unambiguous owner match. Ambiguity is an error. An active project document names operations in `api`. Exclude internal operations unless enabled. A target may be inferred from a single matching canonical test path only for an ungrouped operation.
 
 A `catalog` v1 records project-relative file, title, optional suite path, layer, scenarios, local UI IDs, operation targets, aspects, browser flag and empty-body flag. The producer excludes skipped, pending and disabled declarations. An empty body gives no coverage. A declaration references exact unqualified SC IDs. A UI ID is local to the project and has the form `UI-xxxx`. The reference scanner uses the TypeScript AST and evaluates only a restricted set of literal expressions. A foreign test framework can supply its own catalog.

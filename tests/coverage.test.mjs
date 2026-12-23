@@ -9,6 +9,7 @@ import {
   operationKey,
   proposeStatuses,
 } from "../dist/core/index.js";
+import { zaytra } from "../dist/adapter-zaytra/index.js";
 import { scanTests, readTags } from "../dist/adapter-typescript/index.js";
 import { example, exampleTest } from "../dist/cli/init.js";
 
@@ -56,7 +57,8 @@ test("SC-t001 parses active literal metadata, wrappers, context and skipped scop
   test("base:SC-only",run);
   throw new Error("never execute")
  `;
-  const rows = scanTests(code, file);
+  assert.ok(!scanTests(code, file).some((t) => t.scenarios.includes("SC-abcd")));
+  const rows = scanTests(code, file, "unit", false, undefined, zaytra.scanner);
   assert.deepEqual(rows.flatMap((r) => r.scenarios).sort(), [
     "SC-abcd",
     "SC-good",

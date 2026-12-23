@@ -33,7 +33,7 @@ A new status needs results. Moving a document without changing its ID preserves 
 
 #### SC-c004 — Composition roots
 
-A service introduced under the compatibility profile requires its composition file in the same snapshot.
+A service introduced under the compatibility profile requires its composition file in the same snapshot. The adapter supplies the layout diagnostics independently of the standard Git checks.
 
 #### SC-c006 — Snapshot validation
 

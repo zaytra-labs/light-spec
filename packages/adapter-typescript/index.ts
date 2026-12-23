@@ -221,6 +221,7 @@ interface ExtractedMetadata {
 function extractOptionsMetadata(
   options: ts.ObjectLiteralExpression,
   bindings: Bindings,
+  annotationPrefix?: string,
 ): ExtractedMetadata {
   const scenarios = new Set<string>();
   const surfaces = new Set<string>();
@@ -269,32 +270,20 @@ function extractOptionsMetadata(
       }
       const typeNode = optionValue(entry, "type");
       const descNode = optionValue(entry, "description");
+      const raw = typeNode && ts.isStringLiteralLike(typeNode) ? typeNode.text : undefined;
       const type =
-        typeNode && ts.isStringLiteralLike(typeNode)
-          ? typeNode.text.replace(/^light-spec:/, "")
-          : undefined;
+        annotationPrefix && raw?.startsWith(annotationPrefix)
+          ? raw.slice(annotationPrefix.length)
+          : raw?.replace(/^light-spec:/, "");
       const desc = extractStringLiterals(descNode, bindings)[0];
-      if (!type || !desc) {
-        continue;
-      }
-      if (
-        type === "surface" ||
-        type === "zaytra:surface" ||
-        type === "operation" ||
-        type === "zaytra:operation" ||
-        type === "workflow" ||
-        type === "zaytra:workflow" ||
-        type === "schedule" ||
-        type === "zaytra:schedule" ||
-        type === "http" ||
-        type === "zaytra:http"
-      ) {
+      if (!type || !desc) continue;
+      if (["surface", "operation", "workflow", "schedule", "http"].includes(type)) {
         surfaces.add(desc);
-      } else if (type === "ui" || type === "zaytra:ui") {
+      } else if (type === "ui") {
         ui.push(desc);
-      } else if (type === "aspect" || type === "zaytra:aspect") {
+      } else if (type === "aspect") {
         aspects.add(desc);
-      } else if (type === "sc" || type === "zaytra:sc") {
+      } else if (type === "sc") {
         for (const id of extractScenarioIds([desc])) {
           scenarios.add(id);
         }
@@ -321,6 +310,7 @@ export function scanTests(
   layer: TestCase["layer"] = "unit",
   browser = false,
   unit?: string,
+  helpers: { metadataTest?: string; surfaceGroup?: string; annotationPrefix?: string } = {},
 ): TestCase[] {
   const sf = ts.createSourceFile(file, source, ts.ScriptTarget.Latest);
   if (skipsScope(sf)) return [];
@@ -348,27 +338,29 @@ export function scanTests(
     }
     if (ts.isCallExpression(node)) {
       const callee = unwrap(node.expression);
-      const name = callName(ts.isCallExpression(callee) ? callee.expression : callee);
-
+      const rawName = callName(ts.isCallExpression(callee) ? callee.expression : callee);
+      const base = rawName.split(".")[0]!;
+      const name =
+        base === helpers.metadataTest
+          ? "lightTest" + rawName.slice(base.length)
+          : base === helpers.surfaceGroup
+            ? "describe" + rawName.slice(base.length)
+            : rawName;
       if (
         /^(?:xdescribe|xit|xtest)$/.test(name) ||
-        /^(?:test|it|describe|suite|zaytraTest|lightTest|describeSurface)\.(?:\w+\.)*(?:skip|fixme|todo)(?:\.each)?$/.test(
+        /^(?:test|it|describe|suite|lightTest)\.(?:\w+\.)*(?:skip|fixme|todo)(?:\.each)?$/.test(
           name,
         )
       ) {
         return;
       }
 
-      const isZaytraTest = /^(?:zaytraTest|lightTest)(?:\.(?:only|each|concurrent|serial))*$/.test(
-        name,
-      );
-      const isDescribeSurface = /^describeSurface(?:\.(?:only|each|parallel|serial))*$/.test(name);
+      const isMetadataTest = /^lightTest(?:\.(?:only|each|concurrent|serial))*$/.test(name);
       const isTest =
-        isZaytraTest ||
+        isMetadataTest ||
         /^(?:it|test)(?:\.(?:only|each|concurrent|serial))*$/.test(name) ||
         (context.testContext !== undefined && name === `${context.testContext}.test`);
       const isGroup =
-        isDescribeSurface ||
         /^(?:test\.describe|describe|suite)(?:\.(?:only|each|parallel|serial))*$/.test(name);
 
       if (isTest || isGroup) {
@@ -403,7 +395,7 @@ export function scanTests(
         }
 
         const meta: ExtractedMetadata = options
-          ? extractOptionsMetadata(options, context.bindings)
+          ? extractOptionsMetadata(options, context.bindings, helpers.annotationPrefix)
           : { scenarios: [], surfaces: [], aspects: [], tags: [] };
 
         const combinedSurfaces = [
@@ -418,7 +410,7 @@ export function scanTests(
         if (isTest && args.length >= 2) {
           const titleLiterals = extractStringLiterals(first, context.bindings);
           const prefix =
-            isZaytraTest && options
+            isMetadataTest && options
               ? extractStringLiterals(optionValue(options, "sc"), context.bindings)
               : [];
           const title = [...prefix, titleLiterals[0] ?? meta.title ?? "(unnamed test)"]
@@ -430,7 +422,7 @@ export function scanTests(
 
           // Standard test(title, options, fn) requires 3 args when second is an object.
           const validStandardTest =
-            isZaytraTest || !(second && ts.isObjectLiteralExpression(second) && args.length < 3);
+            isMetadataTest || !(second && ts.isObjectLiteralExpression(second) && args.length < 3);
           if (validStandardTest) {
             const empty = !callback
               ? !(last && (ts.isIdentifier(last) || ts.isPropertyAccessExpression(last)))

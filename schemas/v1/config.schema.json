@@ -7,11 +7,7 @@
       "const": 1
     },
     "profile": {
-      "type": "string",
-      "enum": [
-        "standard",
-        "zaytra-compat"
-      ]
+      "$ref": "#/$defs/__schema0"
     },
     "specLanguage": {
       "type": "string",
@@ -26,39 +22,38 @@
         },
         "include": {
           "minItems": 1,
-          "$ref": "#/$defs/__schema1"
+          "$ref": "#/$defs/__schema2"
         },
         "e2e": {
-          "$ref": "#/$defs/__schema1"
+          "$ref": "#/$defs/__schema2"
         },
         "browser": {
-          "$ref": "#/$defs/__schema1"
+          "$ref": "#/$defs/__schema2"
         },
         "ui": {
-          "$ref": "#/$defs/__schema1"
+          "$ref": "#/$defs/__schema2"
         },
         "catalog": {
-          "$ref": "#/$defs/__schema2"
+          "$ref": "#/$defs/__schema3"
         },
         "catalogSources": {
           "minItems": 1,
-          "$ref": "#/$defs/__schema1"
+          "$ref": "#/$defs/__schema2"
         }
       },
       "additionalProperties": false
     },
     "surfaces": {
-      "$ref": "#/$defs/__schema2"
+      "$ref": "#/$defs/__schema3"
     },
     "system": {
       "type": "object",
       "properties": {
         "namespace": {
-          "type": "string",
-          "pattern": "^[a-z][a-z0-9-]*$"
+          "$ref": "#/$defs/__schema0"
         },
         "bundle": {
-          "$ref": "#/$defs/__schema2"
+          "$ref": "#/$defs/__schema3"
         }
       },
       "required": [
@@ -68,11 +63,11 @@
       "additionalProperties": false
     },
     "results": {
-      "$ref": "#/$defs/__schema2"
+      "$ref": "#/$defs/__schema3"
     },
     "inputs": {
       "minItems": 1,
-      "$ref": "#/$defs/__schema1"
+      "$ref": "#/$defs/__schema2"
     },
     "thresholds": {
       "type": "object",
@@ -102,16 +97,6 @@
           "minimum": 0,
           "maximum": 100
         },
-        "graphqlAdmin": {
-          "type": "number",
-          "minimum": 0,
-          "maximum": 100
-        },
-        "graphqlOps": {
-          "type": "number",
-          "minimum": 0,
-          "maximum": 100
-        },
         "workflows": {
           "type": "number",
           "minimum": 0,
@@ -126,11 +111,6 @@
           "type": "number",
           "minimum": 0,
           "maximum": 100
-        },
-        "appCapabilities": {
-          "type": "number",
-          "minimum": 0,
-          "maximum": 100
         }
       },
       "additionalProperties": false
@@ -141,10 +121,10 @@
         "type": "object",
         "properties": {
           "target": {
-            "$ref": "#/$defs/__schema0"
+            "$ref": "#/$defs/__schema1"
           },
           "reason": {
-            "$ref": "#/$defs/__schema0"
+            "$ref": "#/$defs/__schema1"
           }
         },
         "required": [
@@ -157,16 +137,16 @@
     "requiredModes": {
       "type": "object",
       "propertyNames": {
-        "$ref": "#/$defs/__schema2"
+        "$ref": "#/$defs/__schema3"
       },
       "additionalProperties": {
         "minItems": 1,
-        "$ref": "#/$defs/__schema1"
+        "$ref": "#/$defs/__schema2"
       }
     },
     "requiredParts": {
       "minItems": 1,
-      "$ref": "#/$defs/__schema1"
+      "$ref": "#/$defs/__schema2"
     },
     "strictLayout": {
       "type": "boolean"
@@ -197,15 +177,19 @@
   "$defs": {
     "__schema0": {
       "type": "string",
-      "pattern": "\\S"
+      "pattern": "^[a-z][a-z0-9-]*$"
     },
     "__schema1": {
-      "type": "array",
-      "items": {
-        "$ref": "#/$defs/__schema0"
-      }
+      "type": "string",
+      "pattern": "\\S"
     },
     "__schema2": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/__schema1"
+      }
+    },
+    "__schema3": {
       "allOf": [
         {
           "pattern": "\\S"
@@ -214,7 +198,7 @@
           "pattern": "^(?!.*(?:^|\\/)\\.[gG][iI][tT](?:\\/|$))(?!\\/|[a-zA-Z]:)(?!.*(?:^|\\/)\\.{1,2}(?:\\/|$))(?!.*\\/\\/)(?!.*\\/$)[^\\\\\\x00-\\x1f]+$"
         }
       ],
-      "$ref": "#/$defs/__schema0"
+      "$ref": "#/$defs/__schema1"
     }
   },
   "title": "Light Spec v1 / config"

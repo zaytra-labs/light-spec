@@ -4,6 +4,7 @@ import { symlinkSync } from "node:fs";
 import { resolve } from "node:path";
 import { execFileSync } from "node:child_process";
 import { check, init } from "../dist/cli/index.js";
+import { zaytra } from "../dist/adapter-zaytra/index.js";
 import { checkChanges, reasons } from "../dist/core/index.js";
 import { fixture } from "./fixture.mjs";
 const path = "src/shipping.mjs";
@@ -67,7 +68,8 @@ test("SC-c004 requires the new service composition in the same snapshot", () => 
     after = { ...before, files: ["services/pay/src/api.ts"] };
   const data = { version: 1, paths: after.files, commits: [] };
   assert.equal(
-    checkChanges(before, after, data, { compatibility: true }).violations[0].code,
+    checkChanges(before, after, data, { diagnostics: zaytra.composition(after.files, data.paths) })
+      .violations[0].code,
     "MISSING_COMPOSITION",
   );
   assert.equal(checkChanges(before, after, data).passed, true);

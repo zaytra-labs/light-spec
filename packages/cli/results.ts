@@ -26,13 +26,15 @@ import {
 import { combineRuns, commandReport, sameIdentity, type Evidence } from "../core/evidence.js";
 import { header, withStatus } from "../core/graph.js";
 import { gitIdentity } from "./git.js";
+import { profileFor } from "./profiles.js";
 import { files, json, local, posix, read, write, sourceFilter, providerInput } from "./io.js";
 
 export function fingerprintFiles(root: string, config: Config) {
+  const profileFile = profileFor(config.profile)?.file;
   const required = files(root, [
     "specs/{canonical,system}/**/*.md",
     "light-spec.yml",
-    "zaytra.testing.yml",
+    ...(profileFile ? [profileFile] : []),
     "package.json",
     "*lock*",
   ]);
@@ -137,6 +139,7 @@ export function runCommand(root: string, config: Config, options: RunOptions, co
       env: {
         ...process.env,
         LIGHT_SPEC_ROOT: realpathSync(root),
+        LIGHT_SPEC_ANNOTATION_PREFIX: profileFor(config.profile)?.scanner.annotationPrefix ?? "",
         LIGHT_SPEC_MODE: options.mode ?? "default",
         LIGHT_SPEC_SPOOL: spool,
         ...(runner === "external" && {

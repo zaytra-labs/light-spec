@@ -17,7 +17,14 @@ export interface UiTag {
   title: string;
   scope?: string;
 }
+export interface CoveragePolicy {
+  groups?: Record<string, string>;
+  allowEmptyMetrics?: boolean;
+  allowUnknownApi?: boolean;
+  operationReference?: (event: TestResult["executions"][number]) => string;
+}
 export interface CoverageInput {
+  policy?: CoveragePolicy;
   graph: SpecGraph;
   tests: TestCase[];
   config: Config;
@@ -141,7 +148,7 @@ export function analyze(input: CoverageInput) {
       const op = resolve(id, spec.frontmatter.service);
       if (op) named.set(op, [...(named.get(op) ?? []), spec.key]);
       else if (
-        config.profile !== "zaytra-compat" &&
+        !input.policy?.allowUnknownApi &&
         input.operations &&
         !registered(id, spec.frontmatter.service)
       )
@@ -221,10 +228,7 @@ export function analyze(input: CoverageInput) {
       }
       const calls = new Set<Operation>();
       for (const event of result.executions) {
-        const ref =
-          event.kind === "graphql:ops" && !event.operation.startsWith("ops:")
-            ? "ops:" + event.operation
-            : event.operation;
+        const ref = input.policy?.operationReference?.(event) ?? event.operation;
         const op = resolve(ref, test.unit);
         if (op) {
           calls.add(op);
@@ -375,12 +379,10 @@ export function analyze(input: CoverageInput) {
   };
   const groups = {
     graphql: "graphql:",
-    graphqlAdmin: "graphql:admin:",
-    graphqlOps: "graphql:ops:",
     workflows: "workflow",
     schedules: "schedule",
     http: "http",
-    appCapabilities: "app:capability",
+    ...input.policy?.groups,
   };
   for (const [key, kind] of Object.entries(groups)) {
     const group = operations.filter((i) =>
@@ -397,8 +399,9 @@ export function analyze(input: CoverageInput) {
   for (const [key, min] of Object.entries(config.thresholds ?? {})) {
     const m = totals[metrics[key] ?? key]!;
     if (min === undefined) continue;
+    if (!m) fail("UNKNOWN_METRIC", key);
     const denominator = m.total - m.ignored;
-    if (!denominator && config.profile !== "zaytra-compat") issue("EMPTY_METRIC", key);
+    if (!denominator && !input.policy?.allowEmptyMetrics) issue("EMPTY_METRIC", key);
     else if (m.covered * 100 < min * denominator)
       issue("THRESHOLD", key + " " + m.covered + "/" + denominator + " below " + min + "%");
   }

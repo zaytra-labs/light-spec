@@ -35,13 +35,13 @@ export function checkChanges(
     structureOnly?: boolean;
     proposal?: Proposal;
     confirmed?: ReadonlySet<string>;
-    compatibility?: boolean;
+    diagnostics?: Violation[];
   } = {},
 ) {
   const previous = index(before),
     current = index(after);
   const changed = new Set(diff.paths),
-    violations: Violation[] = [];
+    violations: Violation[] = [...(options.diagnostics ?? [])];
   const recorded: { id: string; file: string; reason: string }[] = [];
   for (const [id, old] of previous) {
     if (current.has(id) || old.status === "retired") continue;
@@ -111,22 +111,6 @@ export function checkChanges(
           message: file + " requires " + spec.path + " or Spec-Unchanged: " + id + " - <reason>",
         });
     }
-  }
-  if (options.compatibility) {
-    const files = new Set(after.files),
-      missing = new Set<string>();
-    for (const path of diff.paths) {
-      const [type, name] = path.split("/");
-      if (!name || !["services", "apps"].includes(type!)) continue;
-      const unit = type + "/" + name;
-      const exists =
-        type === "services"
-          ? after.files.some((f) => f.startsWith(unit + "/src/"))
-          : files.has(unit + "/app.manifest.ts");
-      const spec = "specs/canonical/" + unit + "/index.md";
-      if (exists && !files.has(spec)) missing.add(spec);
-    }
-    for (const message of missing) violations.push({ code: "MISSING_COMPOSITION", message });
   }
   return { passed: !violations.length, changed: diff.paths, recorded, violations };
 }

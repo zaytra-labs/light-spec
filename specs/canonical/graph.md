@@ -23,7 +23,7 @@ A malformed header, missing requirement, missing scenario or step list produces 
 
 #### SC-g006 — Profile selection
 
-A legacy feature without a parent is accepted only in the compatibility profile.
+A legacy feature without a parent is accepted only through the compatibility adapter's document reader.
 
 #### SC-g007 — Language-neutral prose
 

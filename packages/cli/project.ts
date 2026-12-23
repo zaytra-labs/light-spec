@@ -1,6 +1,7 @@
 import { existsSync, readFileSync, statSync } from "node:fs";
 import { resolve, dirname } from "node:path";
 import { parse } from "yaml";
+import { profileFor } from "./profiles.js";
 import {
   contracts,
   parseData,
@@ -8,7 +9,6 @@ import {
   type Config,
   type Snapshot,
   type TestCase,
-  type Operation,
   type Violation,
 } from "../core/contracts.js";
 import { buildGraph } from "../core/graph.js";
@@ -22,14 +22,16 @@ export interface Options {
   structureOnly?: boolean;
 }
 export function configuration({ root, profile }: Options): Config {
-  const name = profile === "zaytra-compat" ? "zaytra.testing.yml" : "light-spec.yml";
-  const source = existsSync(local(root, name)) ? parse(read(root, name), { maxAliasCount: 0 }) : {};
+  const name = profileFor(profile)?.file ?? "light-spec.yml";
+  const present = existsSync(local(root, name));
+  const source = present ? parse(read(root, name), { maxAliasCount: 0 }) : {};
   if (!source || typeof source !== "object" || Array.isArray(source))
     fail("CONFIG", name + " must contain a mapping");
-  const config = parseData(
-    contracts.config,
+  const adapter = profileFor(profile ?? source.profile);
+  const config: Config = parseData(
+    adapter?.schema ?? contracts.config,
     {
-      ...(!existsSync(local(root, name)) || profile === "zaytra-compat" ? { protocol: 1 } : {}),
+      ...(!present || adapter ? { protocol: 1 } : {}),
       ...source,
       ...(profile ? { profile } : {}),
     },
@@ -66,8 +68,8 @@ export function projectGraph(
         ),
       }
     : canonical(root);
-  const compat = config.profile === "zaytra-compat";
-  const namespace = config.system?.namespace ?? (compat ? "zaytra" : "system");
+  const adapter = profileFor(config.profile);
+  const namespace = config.system?.namespace ?? adapter?.graph.namespace ?? "system";
   if (!Object.keys(docs).some((p) => p.startsWith("specs/canonical/")))
     fail("EMPTY_PROJECT", "Add a contract in specs/canonical/ or run light-spec init --example.");
   const paths = new Set<string>();
@@ -75,26 +77,21 @@ export function projectGraph(
     paths.add(file);
     for (let p = dirname(file); p !== "." && !paths.has(p); p = dirname(p)) paths.add(p);
   }
-  if (compat) {
-    for (const f of paths) {
-      const match = /^(services\/[^/]+)\/src$|^(apps\/[^/]+)\/app.manifest.ts$/.exec(f);
-      if (match && !docs["specs/canonical/" + (match[1] ?? match[2]) + "/index.md"])
-        fail("MISSING_COMPOSITION", f);
-    }
-  }
+  const problem = adapter?.composition(source)[0];
+  if (problem) fail(problem.code, problem.message);
   return buildGraph(docs, {
+    ...adapter?.graph,
     files: paths,
     namespace,
-    compatibility: compat,
-    structureOnly: options.structureOnly && compat,
+    structureOnly: options.structureOnly && !!adapter,
   });
 }
 
-export function surfaceData(input: unknown, compatibility = false) {
-  const value = input as { version: number; operations: Operation[] };
+export function surfaceData(input: unknown, profile?: string) {
+  const adapter = profileFor(profile);
   return parseData(
     contracts.surfaces,
-    compatibility && value ? { version: value.version, operations: value.operations } : value,
+    adapter ? adapter.manifest(input) : input,
     "surface manifest",
   ).operations;
 }
@@ -104,12 +101,8 @@ export function inventory(options: Options, config: Config) {
     : config.surfaces
       ? local(options.root, config.surfaces)
       : undefined;
-  return file ? surfaceData(json(file), config.profile === "zaytra-compat") : undefined;
+  return file ? surfaceData(json(file), config.profile) : undefined;
 }
-const compatInclude = [
-  "{services,apps,packages,infra,admin}/**/*.{spec,test}.{ts,tsx}",
-  "scripts/**/*.test.mjs",
-];
 const commonInclude = ["**/*.{spec,test}.{ts,tsx,mts,cts,js,jsx,mjs,cjs}"];
 const exclude = ["**/e2e/archive/**", "**/{__generated__,generated}/**"];
 function sourceHashes(root: string, paths: string[]) {
@@ -133,7 +126,7 @@ export function exportCatalog(root: string, config: Config) {
 }
 
 export function scanProject(root: string, config: Config) {
-  const compat = config.profile === "zaytra-compat";
+  const adapter = profileFor(config.profile);
   const visible = sourceFilter(root);
   const sources = (root: string, patterns: string[], exclude: string[]) =>
     files(root, patterns, exclude).filter(visible);
@@ -166,17 +159,13 @@ export function scanProject(root: string, config: Config) {
   }
   const unit = sources(
     root,
-    config.tests?.include ?? (config.tests?.catalog ? [] : compat ? compatInclude : commonInclude),
+    config.tests?.include ?? (config.tests?.catalog ? [] : (adapter?.include ?? commonInclude)),
     exclude,
   );
   const e2e = sources(
     root,
     config.tests?.e2e ??
-      (config.tests?.catalog
-        ? []
-        : compat
-          ? ["e2e/**/*.spec.ts"]
-          : ["e2e/**/*.{spec,test}.{ts,js,mjs,tsx}"]),
+      (config.tests?.catalog ? [] : (adapter?.e2e ?? ["e2e/**/*.{spec,test}.{ts,js,mjs,tsx}"])),
     exclude,
   );
   const browser = new Set(
@@ -185,17 +174,17 @@ export function scanProject(root: string, config: Config) {
   const e2eSet = new Set(e2e);
   for (const path of [...new Set([...unit, ...e2e])].sort()) {
     const isEnd = e2eSet.has(path);
-    const scope = path.match(/^e2e\/tests\/(services|apps)\/([^/]+)\//);
-    if (config.strictLayout && isEnd) {
-      const valid = compat
-        ? /^e2e\/tests\/(?:platform|(?:services|apps)\/[a-z0-9-]+\/(?:graphql\/(?:queries|mutations|subscriptions)|ops\/(?:queries|mutations)|workflows|schedules|http|browser|capabilities))\/[a-z0-9-]+\.spec\.ts$|^e2e\/tests\/apps\/[a-z0-9-]+\/lifecycle\.spec\.ts$/.test(
-            path,
-          )
-        : path.startsWith("e2e/");
-      if (!valid) diagnostics.push({ code: "LAYOUT", message: path });
-    }
+    if (config.strictLayout && isEnd && !(adapter?.layout(path) ?? path.startsWith("e2e/")))
+      diagnostics.push({ code: "LAYOUT", message: path });
     tests.push(
-      ...scanTests(read(root, path), path, isEnd ? "e2e" : "unit", browser.has(path), scope?.[2]),
+      ...scanTests(
+        read(root, path),
+        path,
+        isEnd ? "e2e" : "unit",
+        browser.has(path),
+        adapter?.unit(path),
+        adapter?.scanner,
+      ),
     );
   }
   for (const path of Object.keys(config.requiredModes ?? {})) {
@@ -204,12 +193,11 @@ export function scanProject(root: string, config: Config) {
   }
   const ui: UiTag[] = [];
   const undeclaredPages: string[] = [];
-  for (const file of sources(
-    root,
-    config.tests?.ui ??
-      (compat ? ["admin/src/**/*.{ts,tsx}", "{apps,packages}/*/src/**/*.{ts,tsx}"] : []),
-    [...exclude, "**/__tests__/**", "**/*.{spec,test,d,generated}.{ts,tsx}"],
-  )) {
+  for (const file of sources(root, config.tests?.ui ?? adapter?.ui ?? [], [
+    ...exclude,
+    "**/__tests__/**",
+    "**/*.{spec,test,d,generated}.{ts,tsx}",
+  ])) {
     const problems: string[] = [];
     const { reason, declarations } = readTags(file, read(root, file), problems);
     if (!reason && !declarations.length && /(^|\/)page\.tsx$/.test(file))

@@ -13,7 +13,11 @@ import {
 
 export interface GraphOptions {
   namespace?: string;
-  compatibility?: boolean;
+  frontmatter?: (value: Record<string, unknown>, path: string) => Frontmatter;
+  allowDuplicateFields?: boolean;
+  allowEmptyRule?: boolean;
+  allowEmptyContract?: boolean;
+  allowRetiredNotes?: boolean;
   structureOnly?: boolean;
   files?: ReadonlySet<string>;
 }
@@ -35,21 +39,11 @@ export function parseSpec(path: string, content: string, options: GraphOptions =
   const { value, raw, body } = header(content, path);
   const system = path.startsWith("specs/system/canonical/");
   const prefix = system ? (options.namespace ?? "system") + ":" : "";
-  if (options.compatibility) {
-    value.id = String(value.id);
-    if (value.type === "feature" && !value.parent) value.parent = undefined;
-    if (value.parent?.ref) value.parent = value.parent.ref;
-  }
   if (options.structureOnly && value.status !== "retired") delete value.status;
-  // A historical Zaytra feature has no parent. Preserve the missing value without synthesizing a link.
-  const legacy = options.compatibility && value.type === "feature" && !value.parent;
-  const fields = parseData(
-    contracts.frontmatter,
-    legacy ? { ...value, type: "contract" } : value,
-    path,
-  );
-  const frontmatter: Frontmatter = legacy ? value : fields;
-  if (!options.compatibility) {
+  const frontmatter: Frontmatter = options.frontmatter
+    ? options.frontmatter(value, path)
+    : parseData(contracts.frontmatter, value, path);
+  if (!options.allowDuplicateFields) {
     for (const [field, items] of Object.entries(frontmatter)) {
       if (
         Array.isArray(items) &&
@@ -60,7 +54,7 @@ export function parseSpec(path: string, content: string, options: GraphOptions =
   }
   const rules: Rule[] = [];
   const lines =
-    options.compatibility && value.status === "retired" && !body.includes("## Requirements")
+    options.allowRetiredNotes && value.status === "retired" && !body.includes("## Requirements")
       ? []
       : body.split(/\r?\n/);
   const offset = raw.split("\n").length;
@@ -104,7 +98,7 @@ export function parseSpec(path: string, content: string, options: GraphOptions =
     if (!current) fail("RULE_HEADING", location + "expected ### BR-xxxx — Title");
     const sc = /^#### (SC-[a-z0-9]{4})\s+[—-]\s+(\S.*)$/.exec(line);
     if (sc) {
-      if (!current.scenarios.length && !options.compatibility && !block.slice(1).join("\n").trim())
+      if (!current.scenarios.length && !options.allowEmptyRule && !block.slice(1).join("\n").trim())
         fail("EMPTY_RULE", location + current.id + " needs a normative statement");
       finishScenario();
       current.scenarios.push({ id: sc[1]!, title: sc[2]!.trim(), line: number });
@@ -128,7 +122,7 @@ export function parseSpec(path: string, content: string, options: GraphOptions =
     !frontmatter.includes?.length &&
     frontmatter.status !== "retired" &&
     !["library", "index", "service"].includes(frontmatter.type) &&
-    !options.compatibility
+    !options.allowEmptyContract
   )
     fail("NO_RULE", path + ": supply requirements or includes");
   return {

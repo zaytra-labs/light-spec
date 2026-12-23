@@ -6,6 +6,8 @@ implementation:
   - packages/cli/index.ts
   - packages/cli/commands.ts
   - packages/cli/project.ts
+  - packages/cli/profiles.ts
+  - packages/adapter-zaytra
   - packages/cli/main.ts
   - packages/cli/results.ts
   - packages/cli/scaffold.ts
@@ -39,6 +41,10 @@ Two reports have identical totals but different tests for a scenario. The compar
 #### SC-x007 — Language command
 
 A CLI user can check a selected Git project using the same optional language module as the standalone repository script and inspect the JSON decision.
+
+#### SC-x012 — Profile isolation
+
+Only an explicitly selected and registered adapter may enable platform-specific declarations, composition checks, configuration files and coverage metrics. An unknown profile fails without loading code from the project.
 
 ### BR-file — Associate observations with the tested input
 

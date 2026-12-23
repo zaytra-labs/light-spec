@@ -12,6 +12,8 @@ light-spec --profile zaytra-compat specs validate
 light-spec --profile zaytra-compat --surfaces .zaytra/operations.json test check --static --json
 ```
 
+The CLI registers the built-in `light-spec/zaytra` adapter under `zaytra-compat`. The adapter contains the legacy document reader, composition checks, test globs, annotations, operation mapping and additional `graphqlAdmin`, `graphqlOps` and `appCapabilities` metrics. The standard configuration schema excludes those thresholds. Code using the core directly can pass `zaytra.graph` to `buildGraph` and `zaytra.coverage` as the `policy` argument of `analyze`. No profile loads a script from the project.
+
 The profile reads `zaytra.testing.yml`, scans conventional project paths, uses `zaytra:` as the provider prefix, accepts legacy feature parent forms and supports `describeSurface`, `zaytraTest` and `zaytra:*` annotations. Standard documents use the stricter published grammar. Keep platform-specific extraction of application manifests, Nest declarations, DBOS workflows, OpenAPI and GraphQL in the owning project. Each produces operations for the shared manifest. Project code still controls the environment and test modes.
 
 For change checks, provide the base and proposed inventories generated from their respective trusted sources. The protocol reads a supplied base manifest as data. It cannot infer an earlier API by scanning arbitrary framework code. Canonical project layout checks are a subset of the platform CLI's policies. The profile checks for non-Latin letters in project Markdown under `specs/`, excluding the managed system layer. Use `light-spec lint language` for the separate Git-wide check. Release metadata, service code generation and package upgrade steps remain with the project.

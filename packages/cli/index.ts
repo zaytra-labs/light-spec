@@ -1,4 +1,5 @@
 import { existsSync } from "node:fs";
+import { profileFor } from "./profiles.js";
 import { resolve } from "node:path";
 import { analyze, operationKey } from "../core/coverage.js";
 import { checkChanges } from "../core/changes.js";
@@ -30,7 +31,7 @@ export { changes } from "./git.js";
 export function validate(options: Options & { results?: string }) {
   const config = configuration(options);
   validateManaged(options.root, config);
-  if (config.specLanguage === "en" || config.profile === "zaytra-compat") {
+  if (config.specLanguage === "en" || profileFor(config.profile)?.specLanguage === "en") {
     for (const file of files(options.root, ["specs/**/*.md"], ["specs/system/**"])) {
       const issue = documentLanguageIssue(read(options.root, file));
       if (issue)
@@ -127,12 +128,9 @@ export function coverage(options: AnalyzeOptions, graphOverride?: SpecGraph) {
       }
     if (operations) {
       const old = options.baseSurfaces
-        ? surfaceData(json(resolve(options.baseSurfaces)), config.profile === "zaytra-compat")
+        ? surfaceData(json(resolve(options.baseSurfaces)), config.profile)
         : config.surfaces && previous.has(config.surfaces)
-          ? surfaceData(
-              JSON.parse(gitRead(root, base, config.surfaces)),
-              config.profile === "zaytra-compat",
-            )
+          ? surfaceData(JSON.parse(gitRead(root, base, config.surfaces)), config.profile)
           : undefined;
       if (options.surfaces && !old && config.requireNewOperations !== false)
         fail(
@@ -143,9 +141,10 @@ export function coverage(options: AnalyzeOptions, graphOverride?: SpecGraph) {
       for (const op of operations)
         if (!keys.has(operationKey(op))) newOperations.add(operationKey(op));
     }
-    if (config.profile === "zaytra-compat")
+    const adapter = profileFor(config.profile);
+    if (adapter)
       for (const path of diff.paths) {
-        if (path.startsWith("e2e/tests/v.1/") && !previous.has(path))
+        if (adapter.legacyPath(path) && !previous.has(path))
           scan.diagnostics.push({ code: "NEW_LEGACY_FILE", message: path });
       }
   }
@@ -170,6 +169,7 @@ export function coverage(options: AnalyzeOptions, graphOverride?: SpecGraph) {
         );
   const { report, outcomes } = analyze({
     ...scan,
+    policy: profileFor(config.profile)?.coverage,
     config,
     graph,
     evidence,
@@ -246,7 +246,7 @@ export function check(options: Options & Selection & { results?: string }) {
     proposal,
     confirmed,
     structureOnly: options.structureOnly,
-    compatibility: config.profile === "zaytra-compat",
+    diagnostics: profileFor(config.profile)?.composition(after.files, diff.paths),
   });
 }
 export function hasDefaultResults(root: string, config: Config) {

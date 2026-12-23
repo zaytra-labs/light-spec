@@ -8,6 +8,7 @@ import {
   header,
   contracts,
 } from "../dist/core/index.js";
+import { zaytra } from "../dist/adapter-zaytra/index.js";
 import { example } from "../dist/cli/init.js";
 const path = "specs/canonical/shipping.md";
 const layer = "specs/system/canonical/shipping.md";
@@ -119,7 +120,7 @@ test("SC-g005 changes only YAML status and preserves CRLF and Markdown", () => {
 test("SC-g006 keeps legacy exceptions opt-in", () => {
   const legacy = example.replace("type: contract", "type: feature\nservice: orders");
   assert.throws(() => parseSpec(path, legacy));
-  assert.equal(parseSpec(path, legacy, { compatibility: true }).key, "demo");
+  assert.equal(parseSpec(path, legacy, zaytra.graph).key, "demo");
 });
 
 test("SC-g007 the standard grammar accepts local rule and scenario text without English verbs", () => {
