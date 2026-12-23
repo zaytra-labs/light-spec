@@ -1,6 +1,7 @@
 {
   "compilerOptions": {
     "target": "ES2023",
+    "allowJs": true,
     "module": "NodeNext",
     "moduleResolution": "NodeNext",
     "strict": true,
@@ -15,5 +16,5 @@
     "outDir": "dist",
     "types": ["node"]
   },
-  "include": ["packages/**/*.ts"]
+  "include": ["packages/**/*.ts", "packages/cli/language.js"]
 }

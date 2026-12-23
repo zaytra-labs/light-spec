@@ -1,0 +1,3 @@
+# One tracked file and one line pattern per entry, separated by whitespace.
+# Use Unicode escapes in patterns. Document the reason above each exception.
+# A missing file, duplicate entry, malformed pattern or unused exception fails CI.

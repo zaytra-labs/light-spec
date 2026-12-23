@@ -3,7 +3,7 @@ import { Command } from "commander";
 import { readFileSync, realpathSync } from "node:fs";
 import { resolve } from "node:path";
 import { compose, fail, SpecError } from "../core/index.js";
-import { check, coverage, validate, hasDefaultResults } from "./index.js";
+import { check, checkLanguage, coverage, validate, hasDefaultResults } from "./index.js";
 import { configuration, scanProject, projectGraph, inventory, type Options } from "./project.js";
 import { init } from "./init.js";
 import { createBundle, sync } from "./bundle.js";
@@ -51,6 +51,17 @@ app
   .option("--ci", "Install a pull request workflow for npm and Node")
   .option("--dry-run", "Preview filesystem changes")
   .action((opts) => output(init(context().root, opts)));
+
+const lint = app.command("lint").description("Check repository conventions");
+lint
+  .command("language")
+  .description("Check tracked files, or commit messages and PR_TITLE and PR_BODY")
+  .option("--messages <range>", "Inspect a Git range and pull request text")
+  .action((opts) => {
+    const result = checkLanguage(context().root, opts.messages);
+    output(result, result.message);
+    if (!result.passed) process.exitCode = 1;
+  });
 
 const specs = app.command("specs").description("Validate, compose and distribute specifications");
 specs

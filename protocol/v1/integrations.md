@@ -32,6 +32,24 @@ The default unit globs match `*.test.*` and `*.spec.*` JavaScript and TypeScript
 
 `ignore` takes a list of `{target, reason}` entries. A target can match a scenario, owning spec ID, path or operation. An asterisk matches any sequence. Exclusions require a nonempty reason. A fully excluded metric is undefined and cannot pass a configured threshold. The schema also defines separate HTTP, schedules, workflow, application capability and operation-to-spec thresholds. Set `strictMetadata` to require a scenario or browser UI target and an aspect on each E2E declaration. Set `strictLayout` for the E2E path convention.
 
+## English development policy
+
+The CLI provides two optional checks for Git projects. Run them from the project root.
+
+```sh
+npx light-spec lint language
+PR_TITLE="Improve shipping" PR_BODY="Cover the threshold case." \
+  npx light-spec lint language --messages origin/main..HEAD
+```
+
+The first command reads tracked paths and current file contents. Stage new files before running it. It checks symbolic link targets without reading the linked files, skips recognized binary assets, and requires UTF-8 or UTF-16 with a byte order mark for text. It also checks Unicode escapes in text, apart from vendored Yarn releases and exception patterns. The second command checks the Git range and reads the title and body from the environment. Pass the exact base and head commit IDs in CI and fetch their history. Use `--json` for a machine-readable decision.
+
+Each check detects letters outside the Latin script. It accepts accents and punctuation. It cannot distinguish English from other languages written in Latin script.
+
+If required product data must contain such letters, add a tracked `.language-allowlist` file. Give each exception a comment, a repository-relative path, whitespace and a narrow Unicode regular expression matching the original lines. Spell non-Latin letters in the expression with Unicode escapes. One entry per file is allowed. Duplicate or malformed entries, missing paths and unused patterns fail the check. Exceptions apply to file contents only.
+
+For a separate check on specifications, set `specLanguage: en` in `light-spec.yml`. This option is enabled in the Light Spec repository and implicit in `zaytra-compat`. It is off by default in other projects. The `specs validate` command checks all project Markdown under `specs/`, including untracked documentation, and excludes `specs/system/`. This check also runs with `--structure-only`. Repository file exceptions do not affect it.
+
 ## Collect reports
 
 Use the runner installed in your project. The wrapper computes the input identity before starting the process and again before committing its data. It does not evaluate a shell command string. Set the project root explicitly when invoking from a different directory. Each reporter writes temporary observations that the CLI validates and assembles into one part. Use a fresh results directory per run. A pending marker records a process that stopped before writing a usable result. Re-run that part to replace it.
@@ -136,7 +154,7 @@ Run `light-spec specs sync --dry-run` and inspect the plan. Run a full `specs sy
 
 ## GitHub Actions
 
-`init --ci` generates a read-only npm and Node workflow. It assumes a committed lockfile and local CLI dependency. Add a system-only sync before validation in a provider-based project. The repository also offers a composite `actions/check` for an already installed project and two reusable workflows. Replace the owner and revision placeholders with the actual repository and reviewed commit before use.
+`init --ci` generates a read-only npm and Node workflow. It assumes a committed lockfile and local CLI dependency. Add a system-only sync before validation in a provider-based project. The repository also offers a composite `actions/check` for an already installed project and two reusable workflows. Replace `COMMIT_SHA` with a reviewed commit from the Light Spec repository before use.
 
 ```yaml
 name: Contracts
@@ -148,7 +166,7 @@ permissions:
   contents: read
 jobs:
   verify:
-    uses: OWNER/light-spec/.github/workflows/check.yml@COMMIT_SHA
+    uses: zaytra-labs/light-spec/.github/workflows/check.yml@COMMIT_SHA
   statuses:
     if: github.event_name == 'push' && github.ref == 'refs/heads/main' && !cancelled()
     needs: verify
@@ -156,7 +174,7 @@ jobs:
       contents: write
       pull-requests: write
       actions: read
-    uses: OWNER/light-spec/.github/workflows/statuses.yml@COMMIT_SHA
+    uses: zaytra-labs/light-spec/.github/workflows/statuses.yml@COMMIT_SHA
 ```
 
 The optional status job reads `light-spec-<attempt>` from the same push run on main. It uses a fresh checkout with installation scripts disabled, limits the staged diff to status lines and maintains one PR from `automation/light-spec-statuses`. It requires permission to create pull requests. The writer never downloads PR code or falls back to an older passing result. Reserve its branch for automation. No external publication happens by default.

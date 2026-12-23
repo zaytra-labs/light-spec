@@ -113,6 +113,7 @@ recordExecution({annotations: []}, {operation: "Query.shipping",status: "ok"});
   assert.equal(check("test", "check", "--static").passed, true);
   git("add", ".");
   assert.doesNotMatch(git("ls-files"), /node_modules|\.tgz/);
+  assert.equal(check("lint", "language").passed, true);
   git("commit", "-m", "Initialize");
   const initial = git("rev-parse", "HEAD").trim();
   const doc = "specs/canonical/shipping.md",

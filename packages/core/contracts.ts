@@ -218,6 +218,7 @@ const thresholds = z.strictObject(
 const config = z.strictObject({
   protocol: z.literal(1),
   profile: z.enum(["standard", "zaytra-compat"]).optional(),
+  specLanguage: z.literal("en").optional(),
   tests: z
     .strictObject({
       scanner: z.literal("typescript").optional(),

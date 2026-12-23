@@ -1,5 +1,6 @@
 protocol: 1
 profile: standard
+specLanguage: en
 tests:
   include: ["tests/**/*.test.mjs"]
   e2e: []

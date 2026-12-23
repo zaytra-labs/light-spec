@@ -3,6 +3,14 @@
   "version": "0.1.0",
   "description": "Executable Markdown specifications, traceable tests and evidence-based coverage for Git projects",
   "license": "Apache-2.0",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/zaytra-labs/light-spec.git"
+  },
+  "homepage": "https://github.com/zaytra-labs/light-spec#readme",
+  "bugs": {
+    "url": "https://github.com/zaytra-labs/light-spec/issues"
+  },
   "keywords": [
     "specifications",
     "traceability",
@@ -46,7 +54,8 @@
     "test": "npm run build && node --test tests/*.test.mjs",
     "format": "prettier --write .",
     "format:check": "prettier --check .",
-    "verify": "npm run format:check && npm test && node scripts/schemas.mjs --check && node dist/cli/main.js specs validate && node dist/cli/main.js test check --static",
+    "lint:language": "node scripts/check-language.mjs",
+    "verify": "npm run lint:language && npm run format:check && npm test && node scripts/schemas.mjs --check && node dist/cli/main.js specs validate && node dist/cli/main.js test check --static",
     "prepack": "npm run build && node scripts/schemas.mjs --check",
     "smoke": "node scripts/smoke.mjs",
     "prepublishOnly": "npm run verify && npm run smoke"

@@ -81,7 +81,7 @@ test("SC-v003 publishes end-to-end decisions that can be replayed without a scan
 });
 test("SC-v002 validates portable payloads against every published JSON Schema", () => {
   const graph = buildGraph({ [path]: example }),
-    config = { protocol: 1 },
+    config = { protocol: 1, specLanguage: "en" },
     evidence = combineRuns([run]);
   const { report, outcomes } = analyze({ graph, config, tests, evidence });
   const data = {

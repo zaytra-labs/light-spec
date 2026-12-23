@@ -35,6 +35,10 @@ A project exports a manifest through the CLI and reads it back as input. Interna
 
 Two reports have identical totals but different tests for a scenario. The comparison must flag the changed scenario. It rejects runtime reports.
 
+#### SC-x007 — Language command
+
+A CLI user can check a selected Git project using the same rules as the standalone repository script and inspect the JSON decision.
+
 ### BR-file — Associate observations with the tested input
 
 A report must only promote a document when it covers the current project with complete results.

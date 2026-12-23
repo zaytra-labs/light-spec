@@ -13,6 +13,10 @@
         "zaytra-compat"
       ]
     },
+    "specLanguage": {
+      "type": "string",
+      "const": "en"
+    },
     "tests": {
       "type": "object",
       "properties": {

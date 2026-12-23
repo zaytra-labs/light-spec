@@ -17,7 +17,9 @@ import {
 } from "./project.js";
 import { fingerprintFiles, loadResults, legacyEvidence } from "./results.js";
 import { validateManaged } from "./bundle.js";
-import { json } from "./io.js";
+import { files, json, read } from "./io.js";
+import { documentLanguageIssue } from "./language.js";
+export { checkLanguage } from "./language.js";
 
 export { configuration, inventory, projectGraph, scanProject, validateLinks } from "./project.js";
 export { createBundle, planSync, sync, validateManaged } from "./bundle.js";
@@ -28,6 +30,21 @@ export { changes } from "./git.js";
 export function validate(options: Options) {
   const config = configuration(options);
   validateManaged(options.root, config);
+  if (config.specLanguage === "en" || config.profile === "zaytra-compat") {
+    for (const file of files(options.root, ["specs/**/*.md"], ["specs/system/**"])) {
+      const issue = documentLanguageIssue(read(options.root, file));
+      if (issue)
+        fail(
+          "SPEC_LANGUAGE",
+          file +
+            ":" +
+            issue.line +
+            ": non-Latin letter '" +
+            issue.letter +
+            "' in an English specification",
+        );
+    }
+  }
   const graph = projectGraph(options, config);
   const own = graph.documents.filter((s) => s.layer === "project");
   if (!options.structureOnly && own.some((s) => s.frontmatter.status === "verified"))

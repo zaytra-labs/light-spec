@@ -66,19 +66,22 @@ A passing title alone cannot verify a document. Light Spec checks declarations, 
 
 ## Interfaces
 
-| Command                                              | Output or effect                                      |
-| ---------------------------------------------------- | ----------------------------------------------------- |
-| `specs graph` and `specs compose <id>`               | Machine-readable graph and effective Markdown         |
-| `specs bundle --namespace shop --output bundle.json` | Provider bundle, including public documentation       |
-| `specs sync [--system-only] [--dry-run]`             | Install or preview managed content                    |
-| `test inventory` and `test catalog`                  | Operations and static test declarations               |
-| `test scaffold <target> --dry-run`                   | Disabled Playwright skeleton, optional `--with-query` |
-| `test coverage --static --markdown --uncovered`      | Coverage report with missing links                    |
-| `test check --results .light-spec/results --json`    | Runtime decision with counts and violations           |
-| `test identity --run-id integration`                 | Source identity for external producers                |
-| `specs record-results <directory> --dry-run`         | Status proposals with IDs and run identity            |
+| Command                                                | Output or effect                                      |
+| ------------------------------------------------------ | ----------------------------------------------------- |
+| `lint language` and `lint language --messages <range>` | Check tracked files or commit messages and PR text    |
+| `specs graph` and `specs compose <id>`                 | Machine-readable graph and effective Markdown         |
+| `specs bundle --namespace shop --output bundle.json`   | Provider bundle, including public documentation       |
+| `specs sync [--system-only] [--dry-run]`               | Install or preview managed content                    |
+| `test inventory` and `test catalog`                    | Operations and static test declarations               |
+| `test scaffold <target> --dry-run`                     | Disabled Playwright skeleton, optional `--with-query` |
+| `test coverage --static --markdown --uncovered`        | Coverage report with missing links                    |
+| `test check --results .light-spec/results --json`      | Runtime decision with counts and violations           |
+| `test identity --run-id integration`                   | Source identity for external producers                |
+| `specs record-results <directory> --dry-run`           | Status proposals with IDs and run identity            |
 
 Use `--root <path>` to target a project, `--json` for data, and `--help` on any command. The CLI returns 0 for successful commands, 1 for failed checks and 2 for invalid project inputs. A report-only command can return 0 with violations. Use `test check` to enforce gates.
+
+The language check is optional for consumers. For English specification validation, set `specLanguage: en` in `light-spec.yml`. See the [language policy](protocol/v1/integrations.md#english-development-policy) for the scope of each check.
 
 ## Protocol and integrations
 
@@ -97,6 +100,8 @@ npm run verify
 npm run smoke
 npm run smoke -- --runners
 ```
+
+The Light Spec repository uses English for code, documentation, commits and pull requests. `npm run verify` includes `npm run lint:language`. A separate workflow rechecks the title, body and commit messages after pull request edits.
 
 The final command installs all four runners in an isolated fixture. It does not need a browser binary. The repository includes runnable examples in `examples/README.md` for Node, Python unittest and specification bundles. The CLI checks its own contracts under `specs/canonical/`. See `CONTRIBUTING.md` for development and release instructions.
 
