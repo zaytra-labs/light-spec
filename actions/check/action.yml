@@ -1,0 +1,33 @@
+name: Light Spec checks
+description: Validate requirements and test links using the consuming project's installed CLI
+inputs:
+  base:
+    description: Optional base revision for implementation and new operation checks
+    required: false
+    default: ""
+  results:
+    description: Native result directory, or empty for a static check
+    required: false
+    default: ""
+runs:
+  using: composite
+  steps:
+    - shell: bash
+      env:
+        BASE: ${{ inputs.base }}
+        RESULTS: ${{ inputs.results }}
+      run: |
+        set -euo pipefail
+        cli=./node_modules/.bin/light-spec
+        "$cli" specs validate --structure-only
+        args=()
+        if [[ -n "$BASE" ]]; then
+          args+=(--base "$BASE")
+          "$cli" specs check-changes --structure-only --base "$BASE"
+        fi
+        if [[ -n "$RESULTS" ]]; then
+          args+=(--results "$RESULTS")
+        else
+          args+=(--static)
+        fi
+        "$cli" test check "${args[@]}"

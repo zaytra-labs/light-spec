@@ -1,0 +1,6 @@
+Light Spec
+
+The TypeScript declaration scanner and UI comment reader adapt portions of
+Zaytra (https://github.com/zaytra-labs/zaytra, revision 815044c), distributed
+under the Apache License, Version 2.0. These files identify their adaptations.
+No Zaytra runtime, service definitions or product specifications are included.

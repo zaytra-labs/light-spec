@@ -1,0 +1,111 @@
+# Light Spec protocol v1
+
+A Light Spec project joins a graph of requirements, a catalog of declarations and a set of test observations. Each has a separate source of truth. This document defines the interchange and decisions for the standard profile. The package version advances independently.
+
+Implementations can operate on JSON without loading application code. The published package includes `schemas/v1/*.schema.json` (JSON Schema 2020-12) and `conformance/v1/vectors.json`. Schema validation checks shape. The semantic checks below are also required. A reader must reject unsupported major versions before writing. Implementations should preserve ID order in source, sort source paths by Unicode code unit and never rely on directory enumeration order.
+
+## 1. Documents
+
+An author edits UTF-8 Markdown under `specs/canonical/`. A provider layer, if present, lives under `specs/system/canonical/`. A canonical file begins with a YAML mapping between two standalone `---` delimiters. Use string identifiers, including quotes around numeric IDs. Duplicate YAML keys and alias expansion are invalid. The mapping follows `frontmatter.schema.json`. The project owns the content. The system layer is read-only.
+
+```markdown
+---
+id: ship
+type: contract
+title: Shipping prices
+api: [Query.shipping]
+implementation: [src/shipping.ts]
+---
+
+## Requirements
+
+### BR-ship — Free shipping
+
+Orders of at least 50 units must ship free.
+
+#### SC-free — Exact threshold
+
+When an order reaches 50 units, its shipping charge is zero.
+```
+
+IDs are stable across renames. A short ID has exactly four characters from `[a-z0-9]`. Rule and scenario IDs have the prefixes `BR-` and `SC-`. Each namespace has independent unique document, rule and scenario IDs. Invalid or duplicate IDs stop graph construction. A feature requires a service and parent. Implementations must reject repeated values within a frontmatter list, including repeated included IDs. Implementations must check the existence of project implementation paths, which can refer to files or directories.
+
+After frontmatter a document with requirements has exactly one `## Requirements` section. Its only headings are `### BR-xxxx — Title` and `#### SC-xxxx — Title`. An ASCII hyphen separator is also valid. A rule has a normative statement containing lowercase `must`, followed by at least one scenario. A scenario has a nonempty prose description. Machine steps such as `- GIVEN` and uppercase normative keywords in prose are invalid. A document can be frontmatter-only when composing includes, grouping as a service, library or index, or retiring a contract. Keep rationale in `specs/docs/`.
+
+`document` and `graph` carry parsed data. Line numbers start at 1. The source path is project-relative with forward slashes. Reject empty, absolute, traversal and backslash paths. IDs in owned text are unqualified. A graph node key in the system layer is `namespace:id`. The namespace must be a lowercase slug starting with a letter. A project may use the same short ID as its provider.
+
+### Composition
+
+```yaml
+includes:
+  - spec: shop:ship
+    ref: "[[specs/system/canonical/shipping]]"
+```
+
+Resolve an unqualified ID within the owner's layer. A qualified reference addresses the configured provider only. Check both ID and link against the target. Project links may point into the system layer. Provider links cannot point back. Ignore a wiki label and fragment for file lookup. Add `.md` when the target omits its extension. Validate links inside project documents and delivered canonical text, except inline and fenced code. Parent, related documents, dependencies and architecture references are navigation edges.
+
+Walk includes depth-first in declaration order. Reject a repeated key on the active path. Emit the source list on first visit, emit rules after children, once per qualified rule. There is no override. Carry the original owner. Qualify imported rule and scenario headings in the effective Markdown. Included scenarios do not become local status obligations.
+
+## 2. Source changes
+
+`snapshot` carries project-relative file names and a map of canonical source texts. `changes` carries changed paths and commits in newest-first topological order, with paths and parsed reasons. The CLI uses working files including untracked files by default, the index with `--staged`, or the Git merge base and HEAD with `--base`. It treats renames as removal plus addition. It does not execute historical code.
+
+For each unchanged project document whose `implementation` contains a changed path or its ancestor directory, find the most recent commit touching the path. A final message trailer on that commit or a newer commit may justify no behavior change.
+
+```text
+Spec-Unchanged: ship - rename a private formatter
+```
+
+Reject missing reasons, blank reasons and template placeholders. Earlier reasons cannot cover a later edit. For staged changes the pending message is the only commit. For staged or history checks validate the canonical documents and their implementation paths from the selected snapshot. Restore any provider layer before the check. When using staged results, stage the tested changes, including any new files used in the fingerprint. Look up previous statuses by ID. A new result status must match an evidence-based proposal unless the caller explicitly requests structure-only validation. Removing a status or choosing `retired` is an author decision. The check cannot judge the correctness of a justification or detect all omissions from implementation lists.
+
+## 3. Static model
+
+The optional `surfaces` manifest v1 supplies operations without depending on a particular application stack. Its optional `specs` index contains document keys and paths for navigation. Only canonical documents establish links to operations. Operation identity is the tuple of unit kind, unit name, kind and ID. Duplicate tuples fail. Resolve an operation by ID or alias. Prefer exact IDs and then an unambiguous owner match. Ambiguity is an error. An active project document names operations in `api`. Exclude internal operations unless enabled. A target may be inferred from a single matching canonical test path only for an ungrouped operation.
+
+A `catalog` v1 records project-relative file, title, optional suite path, layer, scenarios, local UI IDs, operation targets, aspects, browser flag and empty-body flag. The producer excludes skipped, pending and disabled declarations. An empty body gives no coverage. A declaration references exact unqualified SC IDs. A UI ID is local to the project and has the form `UI-xxxx`. The reference scanner uses the TypeScript AST and evaluates only a restricted set of literal expressions. Dynamic languages can supply their own catalog.
+
+Attached JSDoc `@e2e SC-xxxx` and `@e2e UI-xxxx — Title` establish UI obligations. `@e2eScope Name` supplies context, and a file-level `@e2eIgnore reason` is exclusive with declarations. A browser link requires an active nonempty browser test in the configured paths. Unrecognized or retired IDs and duplicate local UI IDs are invalid. UI declarations and canonical scenarios have independent denominators.
+
+## 4. Runs
+
+A native `run` v1 contains identity, part, runner, complete and a list of `result` observations. A producer chooses the identity before execution and checks the same inputs afterwards. The CLI supplies the reference identity through `light-spec test identity --run-id <id>`. Use an explicit shared run ID for a local multi-part run. GitHub run ID, attempt and repository are supplied from the environment in Actions. The Git revision is `unversioned` when no commit exists.
+
+The reference fingerprint is SHA-256 over sorted relative paths. For each file feed UTF-8 path, a zero byte, content and a zero byte. The default source extensions, exclusions and mandatory inputs are defined in the reference implementation's `fingerprint` function. A project can provide `inputs` to select other sources. When the CLI receives `--surfaces` it also appends a zero byte, the UTF-8 string `--surfaces`, a zero byte, the manifest bytes and a final zero byte after the sorted inputs. Include configuration, contracts, test declarations, manifests and relevant lockfiles. Project canonical input uses JSON serialization of the YAML mapping in parsed insertion order, a newline and the Markdown body. Omit the status field except `retired`. This permits replay of a result after a status-only edit in the same revision. A producer on another stack can use the identity command and avoid duplicating this algorithm.
+
+Group by repository, revision, Git tree when available, fingerprint, topology, run ID and attempt. Reject discrepancies, empty reports, repeated parts and unexpected parts. A missing required part prevents completion. Order parts by name and retain observations. Never overwrite failures while aggregating. A runner can resolve its own retry sequence before emission. The Playwright reporter emits the last outcome per Playwright test ID. A missing runner, interrupted run, pending output or invalid JSON cannot establish a full passing run.
+
+Match each result to a nonempty declaration in the same file by title, allowing a suite prefix. Use suite context to break ties. Parameterized unit titles may expand placeholders while keeping literal scenario IDs. Reject ambiguous matches and mismatched claims. An observed operation call has a target ID and outcome `ok` or `error` with optional transport status and error codes. A passing test that misses a declared target fails alignment. Expected errors can be successful tests. An incidental observation is insufficient to pass the operation.
+
+## 5. Decisions
+
+For each declaration, require a pass in every configured mode, or in `default` if none are configured. A failure or timeout dominates any pass for that declaration. For each active project scenario a linked failure dominates all passes. At least one eligible passing declaration establishes coverage. Missing, skipped and interrupted observations do not establish success. Ignore skipped observations without an active declaration. A skip for an active declaration cannot replace an execution. Mark incomplete runs independently of the numeric decision. A complete run also requires an executed result for every active nonempty declaration in every required mode.
+
+- `specified` means an active contract references an operation.
+- `linked` means an active nonempty test targets it.
+- `executed` means a call was observed in a matched test.
+- `covered` for an operation requires a linked passing test observing that target without a conflicting linked failure.
+- UI coverage requires a linked browser test passing and reporting the declaration ID in every required mode, via `ui` for `UI-xxxx` or `scenarios` for `SC-xxxx`.
+
+For every configured threshold, compare `covered * 100 >= minimum * (total - ignored)` before rounding. Display percentages to one decimal place. Report an empty denominator as null and fail a configured empty metric in the standard profile. Thresholds on static checks use links. Runtime checks use confirmed outcomes. New public operations normally require both a link and a specification. Thresholds alone cannot change a document's status.
+
+A `proposal` changes only project documents. Evaluate each document's own scenarios in this order.
+
+| Condition                                          | Next value |
+| -------------------------------------------------- | ---------- |
+| Retired or no owned scenarios                      | Unchanged  |
+| Any failure and current value verified or degraded | degraded   |
+| Any other failure                                  | failed     |
+| Complete and every owned scenario passes           | verified   |
+| Otherwise                                          | Unchanged  |
+
+Status absence is represented by null in a proposal. Only differences appear in the change list. Recheck the input snapshot and previous status before applying a proposal. Preserve the Markdown body. A second application of the same observations to the updated document must yield an empty proposal. Missing evidence cannot demote an existing status. Authors should remove stale results after changing requirements.
+
+## 6. Distribution and trust
+
+A `bundle` v1 includes a namespace and relative paths with UTF-8 text and lowercase hexadecimal SHA-256 digests. Include all provider canonical files, managed rules and schemas, plus documents explicitly marked `distribution: public`. Reject references to unpublished files. Rewrite provider wiki paths into `specs/system/` during synchronization. Only a full synchronization installs project-level managed rules and schema. A system-only sync leaves them untouched for drift detection.
+
+Treat external assets as data. Never load a provider module or execute an artifact to validate it. Digests detect corruption and do not authenticate a publisher. Pin the origin and version externally. Limit write access to reviewed sources and a dedicated status branch. Untrusted PR jobs should have read-only permissions. Reuse across commits requires an external check of the actual tested tree, trusted workflow, attempt and time. The standalone CLI requires the original revision for native reports.
+
+## 7. Conformance
+
+A conforming reader must validate the JSON envelope, enforce the semantic checks applicable to the selected capabilities, and pass the published vectors. Use `documents` to verify parsing and stable error codes, `transitions` to verify lifecycle decisions and `reports` to verify grouping. For end-to-end examples see `conformance/v1/coverage.json`. Parse `source` at `path` and use the provided `config`, `catalog`, `surfaces` and `ui`. For each case independently, replace only the fields listed in `override` on the first observation of `run.tests`. Compare the completeness and gate decision, counts covered in the order scenarios, operations, UI, the proposed status or null, and sorted violation codes with duplicates. These fixtures use a synthetic identity to test decisions without a Git checkout. An independent UI gate can fail while all owned canonical scenarios pass. The reference test suite includes Git, adapters, packaging and end-to-end checks beyond the portable vectors. The optional Zaytra compatibility profile is documented in `compatibility.md`.

@@ -1,0 +1,69 @@
+---
+id: link
+type: contract
+title: Traceability and evidence
+implementation:
+  - packages/core/coverage.ts
+  - packages/core/evidence.ts
+  - packages/adapter-typescript
+  - packages/reporters
+status: verified
+---
+
+## Requirements
+
+### BR-stat — Discover links
+
+The scanner must read source as data and count only active, nonempty tests.
+
+#### SC-t001 — Metadata and nesting
+
+A test suite contains tables, nested tests, disabled blocks, helper callbacks and comments. Only literal active declarations become eligible links.
+
+#### SC-t002 — Empty and unknown declarations
+
+An empty test receives no credit and an unknown scenario produces a diagnostic.
+
+#### SC-t007 — External API manifest
+
+A project supplies a portable test catalog. New operations added since the base require a specification and test.
+
+### BR-gate — Evaluate observed behavior
+
+The check must distinguish planned coverage from observed results and compare thresholds using the original counts.
+
+#### SC-t003 — Result identity
+
+A report has the right scenario and a different file or title. It cannot verify the scenario.
+
+#### SC-t004 — Incidental traffic
+
+A passing negative test calls its target and can earn credit. A setup call alone cannot.
+
+#### SC-t005 — Required UI modes
+
+A browser test runs in one of two required modes, or only reports its UI ID in one mode. The UI declaration remains uncovered.
+
+#### SC-t006 — Raw counts
+
+Four out of five meets eighty percent. A stricter threshold fails even when display rounding hides the difference.
+
+#### SC-t008 — Disabled declarations
+
+A runner emits a skipped observation for a disabled case alongside an active test. Only the active test contributes to completeness.
+
+### BR-runs — Combine evidence
+
+A run must group compatible parts, preserve failures and isolate each document’s own results.
+
+#### SC-r001 — Attempts and shards
+
+Parts from a different attempt, revision or topology cannot be mixed. A missing part prevents promotion.
+
+#### SC-r002 — Lifecycle
+
+A passing run can verify an active document. A later failure degrades it. A retired document retains its status.
+
+#### SC-r003 — Non-passing observations
+
+An interruption or skip prevents complete coverage. A timeout counts as a failure.

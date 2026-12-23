@@ -1,0 +1,66 @@
+{
+  "name": "light-spec",
+  "version": "0.1.0",
+  "description": "Executable Markdown specifications, traceable tests and evidence-based coverage for Git projects",
+  "license": "Apache-2.0",
+  "keywords": [
+    "specifications",
+    "traceability",
+    "test-coverage",
+    "markdown",
+    "playwright",
+    "git"
+  ],
+  "type": "module",
+  "bin": {
+    "light-spec": "dist/cli/main.js"
+  },
+  "main": "./dist/core/index.js",
+  "types": "./dist/core/index.d.ts",
+  "exports": {
+    ".": "./dist/core/index.js",
+    "./cli": "./dist/cli/index.js",
+    "./typescript": "./dist/adapter-typescript/index.js",
+    "./reporters/*": "./dist/reporters/*.js",
+    "./schemas/v1/*": "./schemas/v1/*",
+    "./package.json": "./package.json"
+  },
+  "engines": {
+    "node": ">=22.14.0"
+  },
+  "files": [
+    "dist",
+    "schemas/v1",
+    "protocol/v1",
+    "conformance/v1",
+    "NOTICE",
+    "CHANGELOG.md",
+    "SECURITY.md"
+  ],
+  "publishConfig": {
+    "access": "public"
+  },
+  "scripts": {
+    "build": "tsc -p tsconfig.json && node scripts/bin.mjs",
+    "schemas": "npm run build && node scripts/schemas.mjs",
+    "test": "npm run build && node --test tests/*.test.mjs",
+    "format": "prettier --write .",
+    "format:check": "prettier --check .",
+    "verify": "npm run format:check && npm test && node scripts/schemas.mjs --check && node dist/cli/main.js specs validate && node dist/cli/main.js test check --static",
+    "prepack": "npm run build && node scripts/schemas.mjs --check",
+    "smoke": "node scripts/smoke.mjs",
+    "prepublishOnly": "npm run verify && npm run smoke"
+  },
+  "dependencies": {
+    "commander": "^14.0.3",
+    "tinyglobby": "^0.2.17",
+    "typescript": "^5.9.3",
+    "yaml": "^2.9.1",
+    "zod": "^4.6.7"
+  },
+  "devDependencies": {
+    "@types/node": "^22.20.8",
+    "ajv": "^8.20.0",
+    "prettier": "^3.10.3"
+  }
+}

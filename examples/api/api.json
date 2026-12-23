@@ -1,0 +1,25 @@
+{
+  "version": 1,
+  "operations": [
+    {
+      "id": "Query.price",
+      "aliases": ["price"],
+      "name": "price",
+      "kind": "graphql:admin:query",
+      "unitKind": "service",
+      "unitName": "orders",
+      "sourceFile": "schema.graphql",
+      "canonicalTestFile": "e2e/orders/price.spec.ts",
+      "metadata": {
+        "rootType": "Query",
+        "args": [
+          {
+            "name": "quantity",
+            "type": "Int!"
+          }
+        ],
+        "leaf": true
+      }
+    }
+  ]
+}

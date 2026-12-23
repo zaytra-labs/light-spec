@@ -1,0 +1,48 @@
+---
+id: clix
+type: contract
+title: CLI and examples
+implementation:
+  - packages/cli/index.ts
+  - packages/cli/project.ts
+  - packages/cli/main.ts
+  - packages/cli/results.ts
+  - packages/cli/scaffold.ts
+  - scripts/compare-static.mjs
+  - examples
+status: verified
+---
+
+## Requirements
+
+### BR-demo — Provide runnable examples
+
+The project examples must demonstrate standalone, external and provider-based adoption.
+
+#### SC-x001 — Standalone and API
+
+Both examples pass their own static policy. The API example can generate a disabled Playwright test and consume a Python unittest report.
+
+#### SC-x002 — Provider bundle
+
+The shipped bundle matches a fresh build and exposes qualified provider scenarios to the example client.
+
+#### SC-x005 — Manifest export
+
+A project exports a manifest through the CLI and reads it back as input. Internal targets are absent unless explicitly requested.
+
+#### SC-x006 — Static migration comparison
+
+Two reports have identical totals but different tests for a scenario. The comparison must flag the changed scenario. It rejects runtime reports.
+
+### BR-file — Associate observations with the tested input
+
+A report must only promote a document when it covers the current project with complete results.
+
+#### SC-x003 — Stale inputs
+
+A different title cannot establish a pass. Changing a source file or the supplied operation manifest invalidates its report. A pending write blocks use of the previous artifact.
+
+#### SC-x004 — Partial source
+
+A matching observation in an incomplete run remains visible in coverage without promoting the document.

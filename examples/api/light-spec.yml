@@ -1,0 +1,10 @@
+protocol: 1
+tests:
+  catalog: catalog.json
+surfaces: api.json
+requiredParts: [python]
+requireComplete: true
+thresholds:
+  scenarios: 100
+  graphql: 100
+  specsForSurface: 100

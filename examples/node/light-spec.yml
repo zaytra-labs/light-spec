@@ -1,0 +1,4 @@
+protocol: 1
+profile: standard
+thresholds:
+  scenarios: 80

@@ -1,0 +1,194 @@
+import { existsSync } from "node:fs";
+import { resolve } from "node:path";
+import { analyze, operationKey } from "../core/coverage.js";
+import { checkChanges } from "../core/changes.js";
+import { fail, type SpecGraph, type Config, type Proposal } from "../core/contracts.js";
+import { proposeStatuses } from "../core/evidence.js";
+import { header } from "../core/graph.js";
+import { changes, gitRead, git, type Selection } from "./git.js";
+import {
+  configuration,
+  scanProject,
+  projectGraph,
+  inventory,
+  validateLinks,
+  surfaceData,
+  type Options,
+} from "./project.js";
+import { fingerprintFiles, loadResults, legacyEvidence } from "./results.js";
+import { validateManaged } from "./bundle.js";
+import { json } from "./io.js";
+
+export { configuration, inventory, projectGraph, scanProject, validateLinks } from "./project.js";
+export { createBundle, planSync, sync, validateManaged } from "./bundle.js";
+export { init } from "./init.js";
+export { identify, loadResults, runCommand, readRuns } from "./results.js";
+export { changes } from "./git.js";
+
+export function validate(options: Options) {
+  const config = configuration(options);
+  validateManaged(options.root, config);
+  const graph = projectGraph(options, config);
+  const own = graph.documents.filter((s) => s.layer === "project");
+  if (!options.structureOnly && own.some((s) => s.frontmatter.status === "verified"))
+    validateLinks(graph, scanProject(options.root, config).tests);
+  const rules = own.flatMap((s) => s.rules);
+  return {
+    specs: own.length,
+    systemSpecs: graph.documents.length - own.length,
+    requirements: rules.length,
+    scenarios: rules.flatMap((r) => r.scenarios).length,
+  };
+}
+export interface AnalyzeOptions extends Options {
+  base?: string;
+  results?: string;
+  legacyReport?: string;
+  topology?: string;
+  requireComplete?: boolean;
+  static?: boolean;
+  baseSurfaces?: string;
+  failOnDangling?: boolean;
+  strictMetadata?: boolean;
+  strictLayout?: boolean;
+  minScenarios?: string;
+  minUi?: string;
+  minGraphql?: string;
+  minWorkflows?: string;
+}
+function overrides(config: Config, options: AnalyzeOptions) {
+  if (options.failOnDangling) config.failOnDanglingScenarios = true;
+  if (options.strictMetadata) config.strictMetadata = true;
+  if (options.strictLayout) config.strictLayout = true;
+  for (const [key, min] of Object.entries({
+    scenarios: options.minScenarios,
+    ui: options.minUi,
+    graphql: options.minGraphql,
+    workflows: options.minWorkflows,
+  })) {
+    if (min === undefined) continue;
+    if (!min.trim() || !Number.isFinite(Number(min)) || Number(min) < 0 || Number(min) > 100)
+      fail("THRESHOLD", min);
+    config.thresholds = { ...config.thresholds, [key]: Number(min) };
+  }
+}
+export function coverage(options: AnalyzeOptions, graphOverride?: SpecGraph) {
+  const { root } = options;
+  const config = configuration(options);
+  overrides(config, options);
+  validateManaged(root, config);
+  const graph = graphOverride ?? projectGraph(options, config);
+  const scan = scanProject(root, config);
+  const operations = inventory(options, config);
+  const newOperations = new Set<string>();
+  if (options.base) {
+    const { before, base, diff } = changes(root, { base: options.base });
+    const previous = new Set(before.files);
+    if (config.requireNewUiPages)
+      for (const file of scan.undeclaredPages) {
+        if (!previous.has(file))
+          scan.diagnostics.push({
+            code: "NEW_UI_PAGE",
+            message: file + " needs @e2e or @e2eIgnore",
+          });
+      }
+    if (operations) {
+      const old = options.baseSurfaces
+        ? surfaceData(json(resolve(options.baseSurfaces)), config.profile === "zaytra-compat")
+        : config.surfaces && previous.has(config.surfaces)
+          ? surfaceData(
+              JSON.parse(gitRead(root, base, config.surfaces)),
+              config.profile === "zaytra-compat",
+            )
+          : undefined;
+      if (options.surfaces && !old && config.requireNewOperations !== false)
+        fail(
+          "BASE_SURFACES",
+          "Provide --base-surfaces when using an external manifest with --base",
+        );
+      const keys = new Set(old?.map(operationKey));
+      for (const op of operations)
+        if (!keys.has(operationKey(op))) newOperations.add(operationKey(op));
+    }
+    if (config.profile === "zaytra-compat")
+      for (const path of diff.paths) {
+        if (path.startsWith("e2e/tests/v.1/") && !previous.has(path))
+          scan.diagnostics.push({ code: "NEW_LEGACY_FILE", message: path });
+      }
+  }
+  if (
+    options.static &&
+    (options.results || options.legacyReport || options.topology || options.requireComplete)
+  )
+    fail("FLAGS", "A static check cannot use runtime options");
+  if (options.results && options.legacyReport)
+    fail("FLAGS", "Select native results or a legacy report");
+  const evidence = options.static
+    ? undefined
+    : options.legacyReport
+      ? legacyEvidence(root, config, options.legacyReport, options.topology)
+      : loadResults(
+          root,
+          config,
+          options.results ?? config.results ?? ".light-spec/results",
+          options.topology,
+          config.requiredParts,
+          options.surfaces,
+        );
+  const { report, outcomes } = analyze({
+    ...scan,
+    config,
+    graph,
+    evidence,
+    operations,
+    newOperations,
+    requireComplete: options.requireComplete,
+  });
+  const proposal =
+    evidence && !options.legacyReport
+      ? proposeStatuses(graph, { ...evidence, complete: report.complete }, outcomes)
+      : undefined;
+  return { report, proposal, config, graph };
+}
+export function check(options: Options & Selection & { results?: string }) {
+  const { before, after, diff } = changes(options.root, options);
+  const config = configuration(options);
+  if ((options.staged || options.base) && Object.keys(after.documents).length)
+    projectGraph(options, config, after);
+  let proposal: Proposal | undefined;
+  if (options.results && !options.structureOnly) {
+    if (options.base) fail("FLAGS", "Use --results with the working tree or --staged");
+    if (options.staged) {
+      const untracked = new Set(
+        git(options.root, ["ls-files", "--others", "--exclude-standard", "-z", "--", "."])
+          .split("\0")
+          .filter(Boolean),
+      );
+      if (
+        git(options.root, ["diff", "--name-only", "--", "."]).trim() ||
+        (untracked.size &&
+          fingerprintFiles(options.root, config).some((file) => untracked.has(file)))
+      )
+        fail("DIRTY_INDEX", "Stage all tested edits before confirming statuses");
+    }
+    const graph = projectGraph(options, config);
+    const old = new Map(
+      Object.entries(before.documents).map(([file, text]) => {
+        const { value } = header(text, file);
+        return [String(value.id), value.status] as const;
+      }),
+    );
+    for (const doc of graph.documents)
+      if (doc.layer === "project" && doc.frontmatter.status !== "retired")
+        doc.frontmatter.status = old.get(doc.key);
+    proposal = coverage({ ...options, results: options.results }, graph).proposal;
+  }
+  return checkChanges(before, after, diff, {
+    proposal,
+    structureOnly: options.structureOnly,
+    compatibility: config.profile === "zaytra-compat",
+  });
+}
+export function hasDefaultResults(root: string, config: Config) {
+  return existsSync(resolve(root, config.results ?? ".light-spec/results"));
+}

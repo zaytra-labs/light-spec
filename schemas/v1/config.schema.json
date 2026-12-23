@@ -1,0 +1,213 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "properties": {
+    "protocol": {
+      "type": "number",
+      "const": 1
+    },
+    "profile": {
+      "type": "string",
+      "enum": [
+        "standard",
+        "zaytra-compat"
+      ]
+    },
+    "tests": {
+      "type": "object",
+      "properties": {
+        "scanner": {
+          "type": "string",
+          "const": "typescript"
+        },
+        "include": {
+          "minItems": 1,
+          "$ref": "#/$defs/__schema1"
+        },
+        "e2e": {
+          "$ref": "#/$defs/__schema1"
+        },
+        "browser": {
+          "$ref": "#/$defs/__schema1"
+        },
+        "ui": {
+          "$ref": "#/$defs/__schema1"
+        },
+        "catalog": {
+          "$ref": "#/$defs/__schema2"
+        }
+      },
+      "additionalProperties": false
+    },
+    "surfaces": {
+      "$ref": "#/$defs/__schema2"
+    },
+    "system": {
+      "type": "object",
+      "properties": {
+        "namespace": {
+          "type": "string",
+          "pattern": "^[a-z][a-z0-9-]*$"
+        },
+        "bundle": {
+          "$ref": "#/$defs/__schema2"
+        }
+      },
+      "required": [
+        "namespace",
+        "bundle"
+      ],
+      "additionalProperties": false
+    },
+    "results": {
+      "$ref": "#/$defs/__schema2"
+    },
+    "inputs": {
+      "minItems": 1,
+      "$ref": "#/$defs/__schema1"
+    },
+    "thresholds": {
+      "type": "object",
+      "properties": {
+        "scenarios": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 100
+        },
+        "operations": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 100
+        },
+        "ui": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 100
+        },
+        "specsForSurface": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 100
+        },
+        "graphql": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 100
+        },
+        "graphqlAdmin": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 100
+        },
+        "graphqlOps": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 100
+        },
+        "workflows": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 100
+        },
+        "schedules": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 100
+        },
+        "http": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 100
+        },
+        "appCapabilities": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 100
+        }
+      },
+      "additionalProperties": false
+    },
+    "ignore": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "target": {
+            "$ref": "#/$defs/__schema0"
+          },
+          "reason": {
+            "$ref": "#/$defs/__schema0"
+          }
+        },
+        "required": [
+          "target",
+          "reason"
+        ],
+        "additionalProperties": false
+      }
+    },
+    "requiredModes": {
+      "type": "object",
+      "propertyNames": {
+        "$ref": "#/$defs/__schema2"
+      },
+      "additionalProperties": {
+        "minItems": 1,
+        "$ref": "#/$defs/__schema1"
+      }
+    },
+    "requiredParts": {
+      "minItems": 1,
+      "$ref": "#/$defs/__schema1"
+    },
+    "strictLayout": {
+      "type": "boolean"
+    },
+    "strictMetadata": {
+      "type": "boolean"
+    },
+    "requireComplete": {
+      "type": "boolean"
+    },
+    "failOnDanglingScenarios": {
+      "type": "boolean"
+    },
+    "requireNewOperations": {
+      "type": "boolean"
+    },
+    "requireNewUiPages": {
+      "type": "boolean"
+    },
+    "includeInternalWorkflows": {
+      "type": "boolean"
+    }
+  },
+  "required": [
+    "protocol"
+  ],
+  "additionalProperties": false,
+  "$defs": {
+    "__schema0": {
+      "type": "string",
+      "pattern": "\\S"
+    },
+    "__schema1": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/__schema0"
+      }
+    },
+    "__schema2": {
+      "allOf": [
+        {
+          "pattern": "\\S"
+        },
+        {
+          "pattern": "^(?!.*(?:^|\\/)\\.[gG][iI][tT](?:\\/|$))(?!\\/|[a-zA-Z]:)(?!.*(?:^|\\/)\\.{1,2}(?:\\/|$))(?!.*\\/\\/)(?!.*\\/$)[^\\\\\\x00-\\x1f]+$"
+        }
+      ],
+      "$ref": "#/$defs/__schema0"
+    }
+  },
+  "title": "Light Spec v1 / config"
+}

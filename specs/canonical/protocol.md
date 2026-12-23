@@ -1,0 +1,30 @@
+---
+id: wire
+type: contract
+title: Interoperability
+implementation:
+  - protocol/v1
+  - schemas/v1
+  - packages/core/contracts.ts
+  - conformance/v1
+  - scripts/schemas.mjs
+status: verified
+---
+
+## Requirements
+
+### BR-data — Provide portable decisions
+
+Each release must include machine-readable formats and deterministic examples.
+
+#### SC-v001 — Conformance vectors
+
+A reader runs the published inputs and obtains the documented results and errors.
+
+#### SC-v002 — JSON Schema
+
+A consumer validates each example with an independent JSON Schema implementation. Unsupported versions are rejected. The operation manifest accepts an optional index of specification keys and paths.
+
+#### SC-v003 — Replay
+
+A tool without a source scanner can replay the published catalog and observations to reproduce coverage decisions and status proposals.

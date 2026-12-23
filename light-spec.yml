@@ -1,0 +1,9 @@
+protocol: 1
+profile: standard
+tests:
+  include: ["tests/**/*.test.mjs"]
+  e2e: []
+thresholds:
+  scenarios: 100
+requireComplete: true
+failOnDanglingScenarios: true

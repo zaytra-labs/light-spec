@@ -1,0 +1,8 @@
+dist/
+node_modules/
+.light-spec/
+schemas/v1/
+package-lock.json
+specs/schema/
+examples/node/specs/schema/
+examples/consumer/specs/system/

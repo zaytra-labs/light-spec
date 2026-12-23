@@ -1,0 +1,147 @@
+{
+  "version": 1,
+  "path": "specs/canonical/shipping.md",
+  "source": "---\nid: ship\ntype: contract\ntitle: Shipping price\napi: [Query.shipping]\n---\n\n## Requirements\n\n### BR-ship — Free shipping\n\nOrders of at least 50 units must ship free.\n\n#### SC-free — Exact threshold\n\nA qualifying order has no shipping charge.\n",
+  "config": {
+    "protocol": 1,
+    "requiredParts": ["browser"],
+    "requireComplete": true,
+    "thresholds": {
+      "scenarios": 100,
+      "graphql": 100,
+      "ui": 100
+    }
+  },
+  "surfaces": {
+    "version": 1,
+    "operations": [
+      {
+        "id": "Query.shipping",
+        "aliases": ["shipping"],
+        "sourceFile": "schema.graphql",
+        "unitKind": "service",
+        "unitName": "orders",
+        "kind": "graphql:admin:query"
+      }
+    ]
+  },
+  "ui": [
+    {
+      "id": "UI-cost",
+      "file": "cart.tsx",
+      "line": 3,
+      "title": "Shipping cost"
+    }
+  ],
+  "catalog": {
+    "version": 1,
+    "tests": [
+      {
+        "file": "e2e/browser/quote.spec.ts",
+        "title": "SC-free quote",
+        "layer": "e2e",
+        "browser": true,
+        "empty": false,
+        "scenarios": ["SC-free"],
+        "ui": ["UI-cost"],
+        "surfaces": ["shipping"],
+        "aspects": ["happy-path"]
+      }
+    ]
+  },
+  "run": {
+    "version": 1,
+    "runner": "external",
+    "part": "browser",
+    "complete": true,
+    "identity": {
+      "revision": "example",
+      "topology": "local",
+      "runId": "example",
+      "fingerprint": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "attempt": 1
+    },
+    "tests": [
+      {
+        "file": "e2e/browser/quote.spec.ts",
+        "title": "SC-free quote",
+        "status": "passed",
+        "mode": "default",
+        "scenarios": ["SC-free"],
+        "ui": ["UI-cost"],
+        "executions": [
+          {
+            "operation": "Query.shipping",
+            "status": "ok"
+          }
+        ]
+      }
+    ]
+  },
+  "cases": [
+    {
+      "name": "all observations",
+      "override": {},
+      "expected": {
+        "complete": true,
+        "passed": true,
+        "covered": [1, 1, 1],
+        "proposed": "verified",
+        "codes": []
+      }
+    },
+    {
+      "name": "absent UI observation",
+      "override": {
+        "ui": []
+      },
+      "expected": {
+        "complete": true,
+        "passed": false,
+        "covered": [1, 1, 0],
+        "proposed": "verified",
+        "codes": ["THRESHOLD"]
+      }
+    },
+    {
+      "name": "missing targeted call",
+      "override": {
+        "executions": []
+      },
+      "expected": {
+        "complete": false,
+        "passed": false,
+        "covered": [0, 0, 0],
+        "proposed": null,
+        "codes": ["INCOMPLETE_RUN", "RUNTIME_ALIGNMENT", "THRESHOLD", "THRESHOLD", "THRESHOLD"]
+      }
+    },
+    {
+      "name": "failed assertion",
+      "override": {
+        "status": "failed"
+      },
+      "expected": {
+        "complete": true,
+        "passed": false,
+        "covered": [0, 0, 0],
+        "proposed": "failed",
+        "codes": ["RUNTIME_FAILURE", "THRESHOLD", "THRESHOLD", "THRESHOLD"]
+      }
+    },
+    {
+      "name": "skipped test",
+      "override": {
+        "status": "skipped",
+        "executions": []
+      },
+      "expected": {
+        "complete": false,
+        "passed": false,
+        "covered": [0, 0, 0],
+        "proposed": null,
+        "codes": ["INCOMPLETE_RUN", "THRESHOLD", "THRESHOLD", "THRESHOLD"]
+      }
+    }
+  ]
+}

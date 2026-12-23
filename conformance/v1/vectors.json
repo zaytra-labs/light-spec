@@ -1,0 +1,129 @@
+{
+  "version": 1,
+  "documents": [
+    {
+      "case": "one rule",
+      "source": "---\nid: a123\ntype: rule\ntitle: Refund\n---\n\n## Requirements\n\n### BR-a123 — Refund\n\nA refund must credit the original account.\n\n#### SC-a123 — Original account\n\nA customer requests a refund and the original account receives the credit.\n",
+      "expected": {
+        "id": "a123",
+        "rules": ["BR-a123"],
+        "scenarios": ["SC-a123"]
+      }
+    },
+    {
+      "case": "absent scenarios",
+      "source": "---\nid: b123\ntype: rule\ntitle: Invalid\n---\n\n## Requirements\n\n### BR-b123 — Missing\n\nA rule must have a scenario.\n",
+      "error": "NO_SCENARIO"
+    },
+    {
+      "case": "machine steps",
+      "source": "---\nid: a123\ntype: rule\ntitle: Invalid\n---\n\n## Requirements\n\n### BR-a123 — Rule\n\nIt must work.\n\n#### SC-b234 — Case\n\n- GIVEN an account\n",
+      "error": "GHERKIN"
+    },
+    {
+      "case": "malformed id",
+      "source": "---\nid: Invalid\ntype: library\ntitle: Invalid\n---\n",
+      "error": "INVALID_DATA"
+    }
+  ],
+  "transitions": [
+    {
+      "current": null,
+      "outcomes": ["passed"],
+      "complete": true,
+      "next": "verified"
+    },
+    {
+      "current": null,
+      "outcomes": ["unrun"],
+      "complete": true,
+      "next": null
+    },
+    {
+      "current": null,
+      "outcomes": ["passed"],
+      "complete": false,
+      "next": null
+    },
+    {
+      "current": null,
+      "outcomes": ["failed", "passed"],
+      "complete": false,
+      "next": "failed"
+    },
+    {
+      "current": "failed",
+      "outcomes": ["skipped"],
+      "complete": true,
+      "next": "failed"
+    },
+    {
+      "current": "failed",
+      "outcomes": ["passed"],
+      "complete": true,
+      "next": "verified"
+    },
+    {
+      "current": "verified",
+      "outcomes": ["failed"],
+      "complete": true,
+      "next": "degraded"
+    },
+    {
+      "current": "degraded",
+      "outcomes": ["failed"],
+      "complete": false,
+      "next": "degraded"
+    },
+    {
+      "current": "degraded",
+      "outcomes": ["passed", "unrun"],
+      "complete": true,
+      "next": "degraded"
+    },
+    {
+      "current": "degraded",
+      "outcomes": ["passed"],
+      "complete": true,
+      "next": "verified"
+    },
+    {
+      "current": "retired",
+      "outcomes": ["passed"],
+      "complete": true,
+      "next": "retired"
+    },
+    {
+      "current": null,
+      "outcomes": [],
+      "complete": true,
+      "next": null
+    }
+  ],
+  "reports": [
+    {
+      "case": "all parts",
+      "parts": ["a", "b"],
+      "received": ["a", "b"],
+      "complete": true
+    },
+    {
+      "case": "missing part",
+      "parts": ["a", "b"],
+      "received": ["a"],
+      "complete": false
+    },
+    {
+      "case": "repeated part",
+      "parts": ["a", "b"],
+      "received": ["a", "a"],
+      "error": "DUPLICATE_PART"
+    },
+    {
+      "case": "wrong part",
+      "parts": ["a"],
+      "received": ["b"],
+      "error": "UNEXPECTED_PART"
+    }
+  ]
+}

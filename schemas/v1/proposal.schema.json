@@ -1,0 +1,124 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "properties": {
+    "version": {
+      "type": "number",
+      "const": 1
+    },
+    "identity": {
+      "type": "object",
+      "properties": {
+        "revision": {
+          "$ref": "#/$defs/__schema0"
+        },
+        "tree": {
+          "$ref": "#/$defs/__schema0"
+        },
+        "fingerprint": {
+          "type": "string",
+          "pattern": "^[a-f0-9]{64}$"
+        },
+        "topology": {
+          "$ref": "#/$defs/__schema0"
+        },
+        "runId": {
+          "$ref": "#/$defs/__schema0"
+        },
+        "attempt": {
+          "type": "integer",
+          "exclusiveMinimum": 0,
+          "maximum": 9007199254740991
+        },
+        "repository": {
+          "$ref": "#/$defs/__schema0"
+        }
+      },
+      "required": [
+        "revision",
+        "fingerprint",
+        "topology",
+        "runId",
+        "attempt"
+      ],
+      "additionalProperties": false
+    },
+    "complete": {
+      "type": "boolean"
+    },
+    "changes": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "path": {
+            "allOf": [
+              {
+                "pattern": "\\S"
+              },
+              {
+                "pattern": "^(?!.*(?:^|\\/)\\.[gG][iI][tT](?:\\/|$))(?!\\/|[a-zA-Z]:)(?!.*(?:^|\\/)\\.{1,2}(?:\\/|$))(?!.*\\/\\/)(?!.*\\/$)[^\\\\\\x00-\\x1f]+$"
+              }
+            ],
+            "$ref": "#/$defs/__schema0"
+          },
+          "id": {
+            "type": "string",
+            "pattern": "^[a-z0-9]{4}$"
+          },
+          "from": {
+            "anyOf": [
+              {
+                "$ref": "#/$defs/__schema1"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "to": {
+            "$ref": "#/$defs/__schema1"
+          },
+          "scenarios": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "pattern": "^SC-[a-z0-9]{4}$"
+            }
+          }
+        },
+        "required": [
+          "path",
+          "id",
+          "from",
+          "to",
+          "scenarios"
+        ],
+        "additionalProperties": false
+      }
+    }
+  },
+  "required": [
+    "version",
+    "identity",
+    "complete",
+    "changes"
+  ],
+  "additionalProperties": false,
+  "$defs": {
+    "__schema0": {
+      "type": "string",
+      "pattern": "\\S"
+    },
+    "__schema1": {
+      "type": "string",
+      "enum": [
+        "verified",
+        "failed",
+        "degraded",
+        "retired"
+      ]
+    }
+  },
+  "title": "Light Spec v1 / proposal"
+}

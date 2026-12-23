@@ -1,0 +1,16 @@
+{
+  "version": 1,
+  "namespace": "shop",
+  "files": [
+    {
+      "path": "specs/canonical/shipping.md",
+      "content": "---\nid: ship\ntype: shared\ntitle: Free shipping\nrelated: [\"[[specs/docs/prices]]\"]\n---\n\n## Requirements\n\n### BR-ship — Free shipping\n\nOrders of at least 50 units must ship free.\n\n#### SC-free — Exact threshold\n\nAn order totaling 50 units has no shipping charge.\n",
+      "sha256": "1778860be73ce64dd0cc07d54b6e24203efcf3001560cd86dee0f0f0056a4175"
+    },
+    {
+      "path": "specs/docs/prices.md",
+      "content": "---\ndistribution: public\n---\n\n# Prices\n\nSee [[specs/canonical/shipping]] for the shipping threshold.\n",
+      "sha256": "07282efb69566b5ffdbcc30f2763c038d3f8888d5ce9ba46c1b8a54245bd7359"
+    }
+  ]
+}

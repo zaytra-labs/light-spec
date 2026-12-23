@@ -1,0 +1,350 @@
+import { createHash, randomUUID } from "node:crypto";
+import {
+  existsSync,
+  mkdtempSync,
+  readFileSync,
+  readdirSync,
+  rmSync,
+  lstatSync,
+  realpathSync,
+} from "node:fs";
+import { tmpdir } from "node:os";
+import { join, relative, resolve } from "node:path";
+import { spawnSync } from "node:child_process";
+import { fileURLToPath } from "node:url";
+import { z } from "zod";
+import {
+  contracts,
+  fail,
+  parseData,
+  type Config,
+  type Identity,
+  type Proposal,
+  type Run,
+  type TestResult,
+} from "../core/contracts.js";
+import { combineRuns, commandReport, sameIdentity, type Evidence } from "../core/evidence.js";
+import { header, withStatus } from "../core/graph.js";
+import { gitIdentity } from "./git.js";
+import { files, json, local, posix, read, write } from "./io.js";
+
+export function fingerprintFiles(root: string, config: Config) {
+  const always = [
+    "specs/{canonical,system}/**/*.md",
+    "light-spec.yml",
+    "zaytra.testing.yml",
+    "package.json",
+    "*lock*",
+    ...(config.tests?.include ??
+      (config.tests?.catalog ? [] : ["**/*.{spec,test}.{ts,tsx,mts,cts,js,jsx,mjs,cjs}"])),
+    ...(config.tests?.e2e ?? []),
+    ...(config.tests?.ui ?? []),
+  ];
+  const patterns = [
+    ...always,
+    ...(config.inputs ?? [
+      "**/*.{js,jsx,ts,tsx,mts,cts,mjs,cjs,json,yml,yaml,sql,gql,graphql,py,go,rs,java,kt,rb,cs,php,swift}",
+    ]),
+  ];
+  const inputs = files(root, patterns, [
+    "**/{playwright-report,test-results}/**",
+    (config.results ?? ".light-spec/results") + "/**",
+  ]);
+  const explicit = [config.surfaces, config.tests?.catalog, config.system?.bundle].filter(
+    (v): v is string => !!v,
+  );
+  return [...new Set([...inputs, ...explicit])].sort();
+}
+export function fingerprint(root: string, config: Config, surfaces?: string) {
+  const hash = createHash("sha256");
+  for (const path of fingerprintFiles(root, config)) {
+    const data = readFileSync(local(root, path));
+    if (path.endsWith(".json") && data.includes('"fingerprint"') && data.includes('"identity"')) {
+      // Custom report destinations can live under the default *.json input glob.
+      try {
+        if (contracts.run.safeParse(JSON.parse(data.toString())).success) continue;
+      } catch {}
+    }
+    hash.update(path).update("\0");
+    if (/^specs\/canonical\/.+\.md$/.test(path)) {
+      const { value, body } = header(data.toString(), path);
+      if (value.status !== "retired") delete value.status;
+      hash.update(JSON.stringify(value)).update("\n").update(body);
+    } else hash.update(data);
+    hash.update("\0");
+  }
+  // Bind an ad-hoc manifest by content, even if it is outside the project or ignored.
+  if (surfaces)
+    hash
+      .update("\0--surfaces\0")
+      .update(readFileSync(resolve(surfaces)))
+      .update("\0");
+  return hash.digest("hex");
+}
+export function identify(
+  root: string,
+  config: Config,
+  topology = "local",
+  runId = process.env.LIGHT_SPEC_RUN_ID ?? process.env.GITHUB_RUN_ID ?? randomUUID(),
+  surfaces?: string,
+): Identity {
+  return parseData(
+    contracts.run.shape.identity,
+    {
+      ...gitIdentity(root),
+      fingerprint: fingerprint(root, config, surfaces),
+      topology,
+      runId,
+      attempt: Number(process.env.GITHUB_RUN_ATTEMPT ?? 1),
+      repository: process.env.GITHUB_REPOSITORY,
+    },
+    "identity",
+  );
+}
+export interface RunOptions {
+  runner?: string;
+  part?: string;
+  topology?: string;
+  mode?: string;
+  runId?: string;
+  results?: string;
+  surfaces?: string;
+}
+export function runCommand(root: string, config: Config, options: RunOptions, command: string[]) {
+  const runner = options.runner ?? "node",
+    part = options.part ?? runner;
+  if (!/^[a-zA-Z0-9][a-zA-Z0-9_.-]*$/.test(part)) fail("PART", part);
+  if (config.requiredParts && !config.requiredParts.includes(part)) fail("UNEXPECTED_PART", part);
+  const target = options.results ?? config.results ?? ".light-spec/results";
+  const file = posix(relative(root, resolve(root, target, part + ".json")));
+  const dest = local(root, file);
+  const marker = file + ".pending";
+  if (existsSync(dest)) parseData(contracts.run, json(dest), dest);
+  const identity = identify(root, config, options.topology, options.runId, options.surfaces);
+  const spool = mkdtempSync(join(tmpdir(), "light-spec-"));
+  try {
+    const path = fileURLToPath(new URL("../reporters/node.js", import.meta.url));
+    const args = command.length ? [...command] : [process.execPath, "--test"];
+    if (runner === "node") {
+      if (!args.includes("--test")) fail("COMMAND", "The Node runner expects node --test [files]");
+      args.splice(
+        args.indexOf("--test") + 1,
+        0,
+        "--test-reporter=spec",
+        "--test-reporter-destination=stdout",
+        "--test-reporter=" + path,
+        "--test-reporter-destination=stderr",
+      );
+    } else if (!command.length) fail("COMMAND", "Provide a test command after --");
+    write(root, marker, identity.runId + "\n", true);
+    const child = spawnSync(args[0]!, args.slice(1), {
+      cwd: root,
+      stdio: "inherit",
+      env: {
+        ...process.env,
+        LIGHT_SPEC_ROOT: realpathSync(root),
+        LIGHT_SPEC_MODE: options.mode ?? "default",
+        LIGHT_SPEC_SPOOL: spool,
+      },
+    });
+    if (child.error) throw child.error;
+    const fragments = readdirSync(spool)
+      .sort()
+      .map((f) =>
+        parseData(
+          z.strictObject({
+            runner: z.literal(runner),
+            complete: z.boolean(),
+            tests: contracts.result.array(),
+          }),
+          json(local(spool, f)),
+          f,
+        ),
+      );
+    const tests = fragments.flatMap((f) => f.tests);
+    if (!tests.length) fail("NO_RESULTS", "No tests reported. Check your reporter configuration.");
+    if (
+      !sameIdentity(
+        identity,
+        identify(root, config, identity.topology, identity.runId, options.surfaces),
+      )
+    )
+      fail("CHANGED_INPUTS", "Project changed during the test run");
+    const complete = child.status === 0 && fragments.every((f) => f.complete);
+    const report = commandReport(identity, part, runner, tests, complete);
+    write(root, file, JSON.stringify(report, null, 2) + "\n", true);
+    rmSync(local(root, marker));
+    console.log("Recorded " + tests.length + " tests in " + file);
+    return child.status ?? 1;
+  } finally {
+    rmSync(spool, { recursive: true, force: true });
+  }
+}
+
+function paths(directory: string) {
+  if (lstatSync(directory).isSymbolicLink()) fail("SYMLINK", directory);
+  if (lstatSync(directory).isFile()) {
+    if (existsSync(directory + ".pending")) fail("PENDING", directory);
+    return [directory];
+  }
+  if (files(directory, ["**/*.json.pending"]).length)
+    fail("PENDING", "An unfinished run is present in " + directory);
+  return files(directory, ["**/*.json"]).map((f) => local(directory, f));
+}
+export function readRuns(dir: string): Run[] {
+  return paths(dir).map((p) => parseData(contracts.run, json(p), p));
+}
+export function loadResults(
+  root: string,
+  config: Config,
+  dir: string,
+  topology?: string,
+  expectedParts?: string[],
+  surfaces?: string,
+): Evidence {
+  const evidence = combineRuns(readRuns(resolve(root, dir)), expectedParts ?? config.requiredParts);
+  const actual = identify(
+    root,
+    config,
+    topology ?? evidence.identity.topology,
+    evidence.identity.runId,
+    surfaces,
+  );
+  const id = evidence.identity;
+  if (
+    process.env.GITHUB_ACTIONS === "true" &&
+    process.env.GITHUB_RUN_ID &&
+    (id.runId !== process.env.GITHUB_RUN_ID || id.attempt !== actual.attempt)
+  )
+    fail("STALE_ATTEMPT", "Reports must come from this workflow run and attempt");
+  if (
+    id.revision !== actual.revision ||
+    id.tree !== actual.tree ||
+    id.fingerprint !== actual.fingerprint ||
+    id.topology !== actual.topology ||
+    (actual.repository && id.repository !== actual.repository)
+  )
+    fail("STALE_RESULTS", "Report does not match this project revision, fingerprint or topology");
+  return evidence;
+}
+
+/** Legacy inputs support analysis only. They cannot establish a trusted native run. */
+export function legacyEvidence(
+  root: string,
+  config: Config,
+  dir: string,
+  topology = "local",
+): Evidence {
+  const identity = identify(root, config, topology, "legacy");
+  const tests: TestResult[] = [];
+  const reports = paths(resolve(root, dir));
+  for (const file of reports) {
+    const value = json(file) as Record<string, unknown>;
+    if (value.revision && value.revision !== identity.revision) fail("STALE_RESULTS", file);
+    if (value.incomplete === true) continue;
+    if (value.version === 2) {
+      if (value.topology !== topology) fail("MIXED_RUNS", file);
+      const report = parseData(
+        z.object({
+          fingerprint: z.string(),
+          tests: z.array(
+            z.object({
+              file: z.string(),
+              title: z.string(),
+              status: contracts.result.shape.status,
+              mode: z.string().optional(),
+              scenarios: contracts.result.shape.scenarios,
+              ui: contracts.result.shape.ui,
+              surfaces: contracts.result.shape.surfaces,
+              executions: contracts.result.shape.executions.default([]),
+            }),
+          ),
+        }),
+        value,
+        file,
+      );
+      for (const test of report.tests)
+        tests.push(parseData(contracts.result, { ...test, mode: test.mode ?? "default" }, file));
+    } else {
+      const report = parseData(
+        z.object({
+          testResults: z.array(
+            z.object({
+              name: z.string(),
+              status: z.string(),
+              assertionResults: z.array(
+                z.object({
+                  fullName: z.string().optional(),
+                  title: z.string().optional(),
+                  status: z.string(),
+                }),
+              ),
+            }),
+          ),
+        }),
+        value,
+        file,
+      );
+      for (const suite of report.testResults) {
+        const path = posix(relative(root, resolve(root, suite.name)));
+        for (const a of suite.assertionResults) {
+          const status = ["pending", "disabled", "todo", "skipped"].includes(a.status)
+            ? "skipped"
+            : a.status;
+          tests.push(
+            parseData(
+              contracts.result,
+              { file: path, title: a.fullName ?? a.title, status, executions: [], mode: "default" },
+              file,
+            ),
+          );
+        }
+        if (suite.status === "failed" && !suite.assertionResults.some((t) => t.status === "failed"))
+          tests.push({
+            file: path,
+            title: "Suite error",
+            status: "interrupted",
+            mode: "default",
+            executions: [],
+          });
+      }
+    }
+  }
+  if (!tests.length) fail("NO_RESULTS", dir);
+  return { identity, tests, missingParts: [], complete: false };
+}
+
+export function applyProposal(root: string, config: Config, proposal: Proposal, surfaces?: string) {
+  const { identity } = proposal;
+  const pending = proposal.changes.map((change) => {
+    const before = read(root, change.path);
+    const { value } = header(before, change.path);
+    if (
+      !/^specs\/canonical\/.+\.md$/.test(change.path) ||
+      String(value.id) !== change.id ||
+      (value.status ?? null) !== change.from ||
+      value.status === "retired"
+    )
+      fail("STALE_PROPOSAL", change.path);
+    return { file: change.path, before, after: withStatus(before, change.to) };
+  });
+  const current = identify(root, config, identity.topology, identity.runId, surfaces);
+  if (
+    current.fingerprint !== identity.fingerprint ||
+    current.revision !== identity.revision ||
+    current.tree !== identity.tree
+  )
+    fail("STALE_PROPOSAL", "Recompute results");
+  const written: typeof pending = [];
+  try {
+    for (const entry of pending) {
+      if (read(root, entry.file) !== entry.before) fail("STALE_PROPOSAL", entry.file);
+      write(root, entry.file, entry.after, true);
+      written.push(entry);
+    }
+  } catch (error) {
+    for (const entry of written.reverse())
+      if (read(root, entry.file) === entry.after) write(root, entry.file, entry.before, true);
+    throw error;
+  }
+}
