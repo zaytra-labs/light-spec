@@ -28,3 +28,7 @@ A consumer validates each example with an independent JSON Schema implementation
 #### SC-v003 — Replay
 
 A tool without a source scanner can replay the published catalog and observations to reproduce coverage decisions and status proposals. Status checks require fresh evidence for rule edits even when an aggregate coverage target is met.
+
+#### SC-v004 — Portable project identity
+
+Two implementations given the same input paths, canonical text and optional manifest must produce the published digests. A status-only edit preserves identity unless it retires the document.

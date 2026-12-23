@@ -13,7 +13,7 @@ import {
 } from "../core/contracts.js";
 import { buildGraph } from "../core/graph.js";
 import { scanTests, readTags, type UiTag } from "../adapter-typescript/index.js";
-import { files, read, local, json } from "./io.js";
+import { files, read, local, json, sourceFilter } from "./io.js";
 
 export interface Options {
   root: string;
@@ -112,6 +112,9 @@ const commonInclude = ["**/*.{spec,test}.{ts,tsx,mts,cts,js,jsx,mjs,cjs}"];
 const exclude = ["**/e2e/archive/**", "**/{__generated__,generated}/**"];
 export function scanProject(root: string, config: Config) {
   const compat = config.profile === "zaytra-compat";
+  const visible = sourceFilter(root);
+  const sources = (root: string, patterns: string[], exclude: string[]) =>
+    files(root, patterns, exclude).filter(visible);
   const diagnostics: Violation[] = [];
   const tests: TestCase[] = [];
   if (config.tests?.catalog) {
@@ -122,12 +125,12 @@ export function scanProject(root: string, config: Config) {
     );
     tests.push(...catalog.tests);
   }
-  const unit = files(
+  const unit = sources(
     root,
     config.tests?.include ?? (config.tests?.catalog ? [] : compat ? compatInclude : commonInclude),
     exclude,
   );
-  const e2e = files(
+  const e2e = sources(
     root,
     config.tests?.e2e ??
       (config.tests?.catalog
@@ -138,7 +141,7 @@ export function scanProject(root: string, config: Config) {
     exclude,
   );
   const browser = new Set(
-    files(root, config.tests?.browser ?? ["e2e/**/browser/**/*.{ts,js,mjs,tsx}"], exclude),
+    sources(root, config.tests?.browser ?? ["e2e/**/browser/**/*.{ts,js,mjs,tsx}"], exclude),
   );
   const e2eSet = new Set(e2e);
   for (const path of [...new Set([...unit, ...e2e])].sort()) {
@@ -162,7 +165,7 @@ export function scanProject(root: string, config: Config) {
   }
   const ui: UiTag[] = [];
   const undeclaredPages: string[] = [];
-  for (const file of files(
+  for (const file of sources(
     root,
     config.tests?.ui ??
       (compat ? ["admin/src/**/*.{ts,tsx}", "{apps,packages}/*/src/**/*.{ts,tsx}"] : []),

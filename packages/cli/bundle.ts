@@ -1,7 +1,7 @@
 import { existsSync, unlinkSync } from "node:fs";
 import { contracts, parseData, fail, type Bundle, type Config } from "../core/contracts.js";
 import { header, buildGraph, wikiPath } from "../core/graph.js";
-import { files, hash, read, local, json, write } from "./io.js";
+import { files, hash, read, local, providerInput, json, write } from "./io.js";
 
 const managed = "specs/system/.light-spec.json";
 const allowed = /^specs\/(?:(?:canonical|docs)\/.+\.md|AGENTS\.md|schema\/.+\.json)$/;
@@ -68,7 +68,7 @@ function target(path: string) {
 export function planSync(root: string, config: Config, systemOnly = false) {
   if (!config.system) fail("NO_BUNDLE", "Configure system.namespace and system.bundle");
   const data = check(
-    parseData(contracts.bundle, json(local(root, config.system.bundle)), "bundle"),
+    parseData(contracts.bundle, json(providerInput(root, config.system.bundle)), "bundle"),
   );
   if (config.system.namespace !== data.namespace) fail("NAMESPACE", data.namespace);
   const desired = new Map<string, string>();

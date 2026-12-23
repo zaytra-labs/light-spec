@@ -50,3 +50,11 @@ A different title cannot establish a pass. Changing a source file or the supplie
 #### SC-x004 — Partial source
 
 A matching observation in an incomplete run remains visible in coverage without promoting the document. A changed verified contract requires a fresh complete run to retain its status.
+
+#### SC-x008 — Source selection
+
+The fingerprint must bind files across languages and exclude ignored environments. A tracked file remains effective when its directory is added to an ignore file.
+
+#### SC-x009 — Missing observations
+
+An implementation under a directory named `build` is visible. A runtime check before the first run explains how to collect evidence or check links.

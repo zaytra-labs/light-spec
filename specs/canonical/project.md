@@ -76,3 +76,7 @@ A later bundle may remove an obsolete managed file. An unrelated local file bloc
 #### SC-b004 — Redirected output
 
 A symbolic link in the destination stops synchronization.
+
+#### SC-b005 — Installed providers
+
+A package manager links a scoped package to its pnpm store. The CLI reads and hashes the expected bundle. An unrelated directory or link inside that package is rejected.

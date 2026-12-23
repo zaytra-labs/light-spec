@@ -28,7 +28,7 @@ thresholds:
   ui: 90
 ```
 
-The default unit globs match `*.test.*` and `*.spec.*` JavaScript and TypeScript variants. E2E paths live under `e2e/`. Match `tests.browser` only against files selected as E2E. UI source scanning is opt-in. `tests.catalog` selects a JSON test catalog instead of automatic discovery, unless explicit globs add declarations. `inputs` can select source files for other languages and generated artifacts. Include everything that affects the test run. Keep mutable caches outside those paths.
+The default unit globs match `*.test.*` and `*.spec.*` JavaScript and TypeScript variants. E2E paths live under `e2e/`. Match `tests.browser` only against files selected as E2E. UI source scanning is opt-in. `tests.catalog` selects a JSON test catalog instead of automatic discovery, unless explicit globs add declarations. By default [the fingerprint](fingerprint.md) covers Git-visible files across source languages, including C, Vue, TOML and Python dependency manifests. Put transient caches and virtual environments in `.gitignore`. Use `inputs` to narrow the selection while retaining the required inputs.
 
 `ignore` takes a list of `{target, reason}` entries. A target can match a scenario, owning spec ID, path or operation. An asterisk matches any sequence. Exclusions require a nonempty reason. A fully excluded metric is undefined and cannot pass a configured threshold. The schema also defines separate HTTP, schedules, workflow, application capability and operation-to-spec thresholds. Set `strictMetadata` to require a scenario or browser UI target and an aspect on each E2E declaration. Set `strictLayout` for the E2E path convention.
 
@@ -149,6 +149,8 @@ system:
   namespace: shop
   bundle: node_modules/my-provider/shop.json
 ```
+
+The bundle path may refer to a package installed through a pnpm package link in the project's or workspace's virtual store. The link can only resolve to that package in `node_modules/.pnpm`. Nested links and redirected output paths remain invalid.
 
 Run `light-spec specs sync --dry-run` and inspect the plan. Run a full `specs sync` to install the bundle. Commit the managed rules and schema, ignore `specs/system/` and restore it during CI with `specs sync --system-only` before validation. Only replace files you own. A local conflict requires explicit reconciliation.
 

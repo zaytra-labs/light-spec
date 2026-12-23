@@ -26,39 +26,41 @@ import {
 import { combineRuns, commandReport, sameIdentity, type Evidence } from "../core/evidence.js";
 import { header, withStatus } from "../core/graph.js";
 import { gitIdentity } from "./git.js";
-import { files, json, local, posix, read, write } from "./io.js";
+import { files, json, local, posix, read, write, sourceFilter, providerInput } from "./io.js";
 
 export function fingerprintFiles(root: string, config: Config) {
-  const always = [
+  const required = files(root, [
     "specs/{canonical,system}/**/*.md",
     "light-spec.yml",
     "zaytra.testing.yml",
     "package.json",
     "*lock*",
+  ]);
+  const visible = sourceFilter(root);
+  const always = [
     ...(config.tests?.include ??
       (config.tests?.catalog ? [] : ["**/*.{spec,test}.{ts,tsx,mts,cts,js,jsx,mjs,cjs}"])),
     ...(config.tests?.e2e ?? []),
     ...(config.tests?.ui ?? []),
   ];
-  const patterns = [
-    ...always,
-    ...(config.inputs ?? [
-      "**/*.{js,jsx,ts,tsx,mts,cts,mjs,cjs,json,yml,yaml,sql,gql,graphql,py,go,rs,java,kt,rb,cs,php,swift}",
-    ]),
-  ];
+  const patterns = [...always, ...(config.inputs ?? ["**/*"])];
   const inputs = files(root, patterns, [
     "**/{playwright-report,test-results}/**",
+    "**/*.json.pending",
+    ...(config.inputs ? [] : ["**/*.md"]),
     (config.results ?? ".light-spec/results") + "/**",
-  ]);
+  ]).filter(visible);
   const explicit = [config.surfaces, config.tests?.catalog, config.system?.bundle].filter(
     (v): v is string => !!v,
   );
-  return [...new Set([...inputs, ...explicit])].sort();
+  return [...new Set([...inputs, ...required, ...explicit])].sort();
 }
 export function fingerprint(root: string, config: Config, surfaces?: string) {
   const hash = createHash("sha256");
   for (const path of fingerprintFiles(root, config)) {
-    const data = readFileSync(local(root, path));
+    const data = readFileSync(
+      path === config.system?.bundle ? providerInput(root, path) : local(root, path),
+    );
     if (path.endsWith(".json") && data.includes('"fingerprint"') && data.includes('"identity"')) {
       // Custom report destinations can live under the default *.json input glob.
       try {
@@ -182,8 +184,16 @@ export function runCommand(root: string, config: Config, options: RunOptions, co
 }
 
 function paths(directory: string) {
-  if (lstatSync(directory).isSymbolicLink()) fail("SYMLINK", directory);
-  if (lstatSync(directory).isFile()) {
+  const stat = lstatSync(directory, { throwIfNoEntry: false });
+  if (!stat)
+    fail(
+      "NO_RESULTS",
+      "No test results at " +
+        directory +
+        ". Run light-spec test run first or use test check --static to inspect links.",
+    );
+  if (stat.isSymbolicLink()) fail("SYMLINK", directory);
+  if (stat.isFile()) {
     if (existsSync(directory + ".pending")) fail("PENDING", directory);
     return [directory];
   }

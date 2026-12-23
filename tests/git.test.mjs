@@ -86,7 +86,7 @@ test("SC-c006 validates the indexed Markdown and implementation paths before a c
   assert.equal(check({ root, staged: true }).passed, true);
   put("notes.md", "Draft");
   assert.throws(() => check({ root, staged: true, results: ".light-spec/results" }), {
-    code: "ENOENT",
+    code: "NO_RESULTS",
   });
   put("untracked.test.mjs", "export const test = true;");
   assert.throws(() => check({ root, staged: true, results: ".light-spec/results" }), {
