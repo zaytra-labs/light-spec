@@ -3,11 +3,9 @@ __pycache__/
 dist/
 *.tgz
 .light-spec/
-specs/system/
 coverage/
 *.log
 .env*
 .DS_Store
 test-results/
 playwright-report/
-examples/consumer/specs/system/

@@ -149,8 +149,6 @@ After a merge, [GitHub Actions](protocol/v1/integrations.md#github-actions) can 
 | ------------------------------------------------------ | ----------------------------------------------------- |
 | `lint language` and `lint language --messages <range>` | Check tracked files or commit messages and PR text    |
 | `specs graph` and `specs compose <id>`                 | Machine-readable graph and effective Markdown         |
-| `specs bundle --namespace shop --output bundle.json`   | Provider bundle, including public documentation       |
-| `specs sync [--system-only] [--dry-run]`               | Install or preview managed content                    |
 | `test inventory` and `test catalog`                    | Operations and static test declarations               |
 | `test scaffold <target> --dry-run`                     | Disabled Playwright skeleton, optional `--with-query` |
 | `test coverage --static --markdown --uncovered`        | Coverage report with missing links                    |
@@ -186,6 +184,6 @@ npm run smoke -- --runners
 
 The Light Spec repository uses English for code, documentation, commits and pull requests. `npm run verify` includes `npm run lint:language`. A separate workflow rechecks the title, body and commit messages after pull request edits.
 
-The final command installs all four runners in an isolated fixture. It does not need a browser binary. The repository includes runnable examples in `examples/README.md` for Node, Python unittest and specification bundles. The CLI checks its own contracts under `specs/canonical/`. See `CONTRIBUTING.md` for development and release instructions.
+The final command installs all four runners in an isolated fixture. It does not need a browser binary. The repository includes runnable examples in `examples/README.md` for Node and Python unittest. The CLI checks its own contracts under `specs/canonical/`. See `CONTRIBUTING.md` for development and release instructions.
 
 Licensed under [Apache-2.0](LICENSE). See [NOTICE](NOTICE) for attribution.

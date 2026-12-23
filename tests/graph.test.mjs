@@ -11,7 +11,6 @@ import {
 import { zaytra } from "../dist/adapter-zaytra/index.js";
 import { example } from "../dist/cli/init.js";
 const path = "specs/canonical/shipping.md";
-const layer = "specs/system/canonical/shipping.md";
 const library = (id, ...other) =>
   "---\nid: " +
   id +
@@ -49,28 +48,31 @@ test("SC-g002 rejects invalid prose, unknown fields, bad IDs and requirements wi
   ])
     assert.throws(() => parseSpec(path, text), raises(code), text);
 });
-test("SC-g003 composes diamonds once and qualifies read-only imports", () => {
+test("SC-g003 composes a shared project rule once and keeps its original ID", () => {
   const shared = ["demo", path];
-  const graph = buildGraph(
-    {
-      [path]: example,
-      [layer]: example,
-      "specs/canonical/b.md": library("bbbb", shared),
-      "specs/canonical/c.md": library("cccc", shared),
-      "specs/canonical/a.md": library(
-        "aaaa",
-        ["bbbb", "specs/canonical/b"],
-        ["cccc", "specs/canonical/c"],
-        ["base:demo", layer],
-      ),
-    },
-    { namespace: "base" },
-  );
+  const graph = buildGraph({
+    [path]: example,
+    "specs/canonical/b.md": library("bbbb", shared),
+    "specs/canonical/c.md": library("cccc", shared),
+    "specs/canonical/a.md": library(
+      "aaaa",
+      ["bbbb", "specs/canonical/b"],
+      ["cccc", "specs/canonical/c"],
+    ),
+  });
   const md = compose(graph, "aaaa");
   assert.equal(md.match(/### BR-ship/g)?.length, 1);
-  assert.match(md, /base:demo \(read-only\)/);
-  assert.match(md, /#### base:SC-free/);
-  assert.equal(graph.documents.length, 5);
+  assert.equal(md.match(/#### SC-free/g)?.length, 1);
+  assert.equal(graph.documents.length, 4);
+  assert.throws(() => buildGraph({ "specs/docs/shipping.md": example }), raises("INVALID_DATA"));
+  assert.throws(
+    () =>
+      buildGraph({
+        [path]: example,
+        "specs/canonical/a.md": library("aaaa", ["other:demo", path]),
+      }),
+    raises("INVALID_DATA"),
+  );
   assert.throws(() => compose(graph, "xxxx"), raises("UNKNOWN_SPEC"));
 });
 test("SC-g004 detects cycles, missing links, duplicate identifiers and incorrect include paths", () => {

@@ -29,13 +29,13 @@ A legacy feature without a parent is accepted only through the compatibility ada
 
 A contract using the standard identifiers and headings must accept non-English titles, rules and descriptions with no English modal verb. An empty rule remains invalid.
 
-### BR-incl — Compose layers
+### BR-incl — Compose project requirements
 
 Composition must preserve the identity of each requirement and its source.
 
 #### SC-g003 — Shared rules
 
-Two libraries include the same rule and the project imports another copy from its provider. The local rule appears once and the provider rule remains qualified.
+Two libraries include the same rule. It appears once in the composed document with the original identifier. Includes resolve only to another document in the project by its four-character ID and matching path.
 
 #### SC-g004 — Broken graph
 

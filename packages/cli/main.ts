@@ -6,7 +6,6 @@ import { compose, fail, SpecError } from "../core/index.js";
 import { check, checkLanguage, coverage, validate, hasDefaultResults } from "./index.js";
 import { configuration, exportCatalog, projectGraph, inventory, type Options } from "./project.js";
 import { init } from "./init.js";
-import { createBundle, sync } from "./bundle.js";
 import { scaffold } from "./scaffold.js";
 import { applyProposal, runCommand, identify } from "./results.js";
 import { write } from "./io.js";
@@ -61,7 +60,7 @@ lint
     if (!result.passed) process.exitCode = 1;
   });
 
-const specs = app.command("specs").description("Validate, compose and distribute specifications");
+const specs = app.command("specs").description("Validate and compose specifications");
 specs
   .command("validate")
   .option("--structure-only", "Inspect structure without validating status claims")
@@ -74,7 +73,7 @@ specs
     });
     output(
       summary,
-      `Valid: ${summary.specs} specs, ${summary.requirements} rules, ${summary.scenarios} scenarios, ${summary.systemSpecs} system specs`,
+      `Valid: ${summary.specs} specs, ${summary.requirements} rules, ${summary.scenarios} scenarios`,
     );
   });
 specs
@@ -121,22 +120,6 @@ specs
     if (!o.dryRun) applyProposal(ctx.root, config, proposal, ctx.surfaces);
     output(proposal);
   });
-specs
-  .command("bundle")
-  .description("Package canonical specs and public documentation")
-  .requiredOption("--namespace <name>")
-  .option("-o, --output <file>")
-  .action((o) => {
-    validate(context());
-    show(createBundle(context().root, o.namespace), o.output);
-  });
-specs
-  .command("sync")
-  .description("Synchronize the configured system bundle")
-  .option("--system-only")
-  .option("--dry-run")
-  .action((o) => output(sync(context().root, configuration(context()), o)));
-
 const test = app
   .command("test")
   .description("Discover tests, collect results and enforce coverage");

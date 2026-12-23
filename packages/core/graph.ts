@@ -12,7 +12,6 @@ import {
 } from "./contracts.js";
 
 export interface GraphOptions {
-  namespace?: string;
   frontmatter?: (value: Record<string, unknown>, path: string) => Frontmatter;
   allowDuplicateFields?: boolean;
   allowEmptyRule?: boolean;
@@ -35,10 +34,8 @@ export function header(content: string, path: string) {
 }
 
 export function parseSpec(path: string, content: string, options: GraphOptions = {}): SpecDocument {
-  safePath(path);
+  parseData(contracts.document.shape.path, path, "specification path");
   const { value, raw, body } = header(content, path);
-  const system = path.startsWith("specs/system/canonical/");
-  const prefix = system ? (options.namespace ?? "system") + ":" : "";
   if (options.structureOnly && value.status !== "retired") delete value.status;
   const frontmatter: Frontmatter = options.frontmatter
     ? options.frontmatter(value, path)
@@ -127,8 +124,7 @@ export function parseSpec(path: string, content: string, options: GraphOptions =
     fail("NO_RULE", path + ": supply requirements or includes");
   return {
     path,
-    key: prefix + frontmatter.id,
-    layer: system ? "system" : "project",
+    key: frontmatter.id,
     frontmatter,
     rules,
   };
@@ -137,10 +133,6 @@ export function parseSpec(path: string, content: string, options: GraphOptions =
 export function wikiPath(ref: string): string {
   const target = ref.slice(2, -2).split(/[|#]/, 1)[0]!;
   return safePath(/\.(md|json)$/.test(target) ? target : target + ".md");
-}
-const prefixOf = (spec: SpecDocument) => spec.key.slice(0, -4);
-function included(owner: SpecDocument, id: string) {
-  return id.includes(":") ? id : prefixOf(owner) + id;
 }
 function walk(root: string, byKey: Map<string, SpecDocument>) {
   const active = new Set<string>(),
@@ -153,7 +145,7 @@ function walk(root: string, byKey: Map<string, SpecDocument>) {
     if (!spec) fail("UNKNOWN_SPEC", key);
     sources.set(key, spec);
     active.add(key);
-    for (const entry of spec.frontmatter.includes ?? []) visit(included(spec, entry.spec));
+    for (const entry of spec.frontmatter.includes ?? []) visit(entry.spec);
     active.delete(key);
     ordered.push(spec);
   }
@@ -162,8 +154,6 @@ function walk(root: string, byKey: Map<string, SpecDocument>) {
 }
 
 export function buildGraph(inputs: Record<string, string>, options: GraphOptions = {}): SpecGraph {
-  const namespace = options.namespace ?? "system";
-  if (!/^[a-z][a-z0-9-]*$/.test(namespace)) fail("NAMESPACE", namespace);
   const documents = Object.keys(inputs)
     .sort()
     .map((path) => parseSpec(path, inputs[path]!, options));
@@ -171,12 +161,7 @@ export function buildGraph(inputs: Record<string, string>, options: GraphOptions
     seen = new Map<string, string>();
   for (const spec of documents) {
     byKey.set(spec.key, spec);
-    const own = [
-      spec.key,
-      ...spec.rules.flatMap((r) =>
-        [r.id, ...r.scenarios.map((s) => s.id)].map((id) => prefixOf(spec) + id),
-      ),
-    ];
+    const own = [spec.key, ...spec.rules.flatMap((r) => [r.id, ...r.scenarios.map((s) => s.id)])];
     for (const key of own) {
       if (seen.has(key)) fail("DUPLICATE_ID", key + " in " + seen.get(key) + " and " + spec.path);
       seen.set(key, spec.path);
@@ -184,9 +169,8 @@ export function buildGraph(inputs: Record<string, string>, options: GraphOptions
   }
   for (const spec of documents) {
     for (const { spec: id, ref } of spec.frontmatter.includes ?? []) {
-      const key = included(spec, id),
-        target = byKey.get(key);
-      if (!target) fail("UNKNOWN_SPEC", spec.path + ": " + key);
+      const target = byKey.get(id);
+      if (!target) fail("UNKNOWN_SPEC", spec.path + ": " + id);
       if (target.path !== wikiPath(ref))
         fail("INCLUDE_MISMATCH", spec.path + ": " + id + " differs from " + ref);
     }
@@ -196,36 +180,24 @@ export function buildGraph(inputs: Record<string, string>, options: GraphOptions
       )) {
         if (link[0].startsWith("[[#")) continue;
         const target = wikiPath(link[0]);
-        if (spec.layer === "system" && !target.startsWith("specs/system/"))
-          fail("LAYER", spec.path + ": " + target);
         if (!options.files.has(target)) fail("BROKEN_LINK", spec.path + ": " + target);
       }
-      if (spec.layer === "project")
-        for (const item of spec.frontmatter.implementation ?? []) {
-          if (!options.files.has(item)) fail("MISSING_IMPLEMENTATION", spec.path + ": " + item);
-        }
+      for (const item of spec.frontmatter.implementation ?? []) {
+        if (!options.files.has(item)) fail("MISSING_IMPLEMENTATION", spec.path + ": " + item);
+      }
     }
     walk(spec.key, byKey);
   }
-  return { version: 1, namespace, documents };
+  return { version: 1, documents };
 }
 
 export function compose(graph: SpecGraph, key: string): string {
   const { sources, ordered } = walk(key, new Map(graph.documents.map((s) => [s.key, s])));
-  const label = (s: SpecDocument) => s.key + (s.layer === "system" ? " (read-only)" : "");
   const refs = sources
-    .map((s) => "- " + label(s) + ": [[" + s.path.slice(0, -3) + "|" + s.frontmatter.title + "]]")
+    .map((s) => "- " + s.key + ": [[" + s.path.slice(0, -3) + "|" + s.frontmatter.title + "]]")
     .join("\n");
   const text = ordered
-    .flatMap((s) =>
-      s.rules.map(
-        (r) =>
-          "<!-- source: " +
-          label(s) +
-          " -->\n\n" +
-          r.text.replace(/^(#{3,4} )((?:BR|SC)-)/gm, "$1" + prefixOf(s) + "$2"),
-      ),
-    )
+    .flatMap((s) => s.rules.map((r) => "<!-- source: " + s.key + " -->\n\n" + r.text))
     .join("\n\n");
   return (
     "# Effective specification: " +

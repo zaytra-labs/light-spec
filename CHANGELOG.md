@@ -10,6 +10,6 @@ Initial release candidate for the Light Spec v1 protocol.
 - Collect Node, Jest, Vitest, Playwright and Python unittest observations. Accept external reports and configurable CI commands.
 - Require fresh evidence to claim verification after a requirement changes. Propose clearing unsupported verification after a complete run.
 - Reuse complete pull request results on main when the tested tree and inputs match, including after a squash merge.
-- Bind catalogs to test sources, honor Git ignore rules and read provider bundles through pnpm package links.
+- Bind catalogs to test sources and honor Git ignore rules.
 - Check tracked files, Git messages and pull request text for non-Latin letters. Optionally enforce an English specification policy.
-- Exchange schemas, conformance vectors and public specification bundles.
+- Publish schemas and conformance vectors for independent implementations.

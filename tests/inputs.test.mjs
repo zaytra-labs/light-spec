@@ -1,17 +1,11 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { fingerprintFiles } from "../dist/cli/results.js";
-import { readFileSync, symlinkSync } from "node:fs";
+import { createHash } from "node:crypto";
+import { example } from "../dist/cli/init.js";
+import { readFileSync } from "node:fs";
 import { spawnSync } from "node:child_process";
-import {
-  init,
-  identify,
-  validate,
-  createBundle,
-  sync,
-  validateManaged,
-  scanProject,
-} from "../dist/cli/index.js";
+import { init, identify, validate, coverage, scanProject } from "../dist/cli/index.js";
 import { fixture } from "./fixture.mjs";
 
 test("SC-x008 fingerprints other stacks and ignores dependency trees with and without Git", (t) => {
@@ -67,31 +61,58 @@ test("SC-x009 missing evidence has an actionable diagnostic and build is a valid
   assert.match(check.stderr, /test run/);
   assert.doesNotMatch(check.stderr, /ENOENT/);
 });
-test("SC-b005 a pnpm package link is read and hashed without allowing links to redirect outputs or arbitrary inputs", (t) => {
-  const client = fixture(t),
-    provider = fixture(t);
-  init(provider.root, { example: true });
-  const data = createBundle(provider.root, "base");
-  const config = {
-    protocol: 1,
-    system: { namespace: "base", bundle: "node_modules/@demo/lib/spec.json" },
-  };
-  const store = "node_modules/.pnpm/demo@1/node_modules/@demo/lib";
-  client.put(store + "/spec.json", JSON.stringify(data));
-  client.put("node_modules/@demo/.keep", "");
-  symlinkSync(client.file(store), client.file("node_modules/@demo/lib"), "dir");
-  assert.ok(sync(client.root, config).changes.length);
-  validateManaged(client.root, config);
-  const before = identify(client.root, config).fingerprint;
-  client.put(store + "/spec.json", JSON.stringify(data) + "\n");
-  assert.notEqual(identify(client.root, config).fingerprint, before);
-  symlinkSync(provider.root, client.file("node_modules/escape"), "dir");
-  symlinkSync(client.file(store + "/spec.json"), client.file(store + "/other.json"));
-  for (const bundle of ["node_modules/escape/missing.json", "node_modules/@demo/lib/other.json"]) {
-    assert.throws(() => sync(client.root, { ...config, system: { namespace: "base", bundle } }), {
-      code: "SYMLINK",
-    });
-  }
+test("SC-t007 accepts a portable catalog and checks a new public operation relative to Git", (t) => {
+  const { root, put, start, git } = fixture(t);
+  start();
+  put("light-spec.yml", "protocol: 1\nsurfaces: api.json\ntests:\n  catalog: catalog.json\n");
+  put("specs/canonical/order.md", example.replace("src/shipping.mjs", "src/order.py"));
+  put("src/order.py", "def order(): return 42\n");
+  const source = "def test_threshold(): assert order() == 42\n";
+  put("test.py", source);
+  put(
+    "catalog.json",
+    JSON.stringify({
+      version: 1,
+      sources: { "test.py": createHash("sha256").update(source).digest("hex") },
+      tests: [
+        {
+          file: "test.py",
+          title: "threshold",
+          scenarios: ["SC-free"],
+          layer: "unit",
+          surfaces: [],
+          aspects: [],
+          ui: [],
+          browser: false,
+          empty: false,
+        },
+      ],
+    }),
+  );
+  put("api.json", JSON.stringify({ version: 1, operations: [] }));
+  git("add", ".");
+  git("commit", "-m", "Base");
+  put(
+    "api.json",
+    JSON.stringify({
+      version: 1,
+      operations: [
+        {
+          id: "list",
+          kind: "http",
+          unitName: "order",
+          unitKind: "module",
+          sourceFile: "src/order.py",
+        },
+      ],
+    }),
+  );
+  const { report } = coverage({ root, base: "HEAD", static: true });
+  assert.equal(report.totals.linkedScenarios.covered, 1);
+  assert.deepEqual(
+    report.violations.map((v) => v.code),
+    ["NEW_OPERATION_UNSPECIFIED", "NEW_OPERATION_UNTESTED"],
+  );
 });
 
 test("SC-v004 the published fingerprint vector matches in Git and exported directories", (t) => {

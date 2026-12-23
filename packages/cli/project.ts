@@ -45,7 +45,7 @@ export function configuration({ root, profile }: Options): Config {
 }
 export function canonical(root: string) {
   return Object.fromEntries(
-    files(root, ["specs/{canonical,system/canonical}/**/*.md"]).map((f) => [f, read(root, f)]),
+    files(root, ["specs/canonical/**/*.md"]).map((f) => [f, read(root, f)]),
   );
 }
 export function projectGraph(
@@ -54,23 +54,10 @@ export function projectGraph(
   snapshot?: Snapshot,
 ) {
   const { root } = options;
-  // The provider is restored outside Git. Project files come from the selected snapshot.
-  const source = snapshot
-    ? [...snapshot.files, ...files(root, ["specs/system/**/*"])]
-    : files(root, ["**/*"]);
-  const docs = snapshot
-    ? {
-        ...snapshot.documents,
-        ...Object.fromEntries(
-          source
-            .filter((f) => /^specs\/system\/canonical\/.+\.md$/.test(f))
-            .map((f) => [f, read(root, f)]),
-        ),
-      }
-    : canonical(root);
+  const source = snapshot?.files ?? files(root, ["**/*"]);
+  const docs = snapshot?.documents ?? canonical(root);
   const adapter = profileFor(config.profile);
-  const namespace = config.system?.namespace ?? adapter?.graph.namespace ?? "system";
-  if (!Object.keys(docs).some((p) => p.startsWith("specs/canonical/")))
+  if (!Object.keys(docs).length)
     fail("EMPTY_PROJECT", "Add a contract in specs/canonical/ or run light-spec init --example.");
   const paths = new Set<string>();
   for (const file of source) {
@@ -82,7 +69,6 @@ export function projectGraph(
   return buildGraph(docs, {
     ...adapter?.graph,
     files: paths,
-    namespace,
     structureOnly: options.structureOnly && !!adapter,
   });
 }
@@ -211,7 +197,7 @@ export function scanProject(root: string, config: Config) {
 export function validateLinks(graph: ReturnType<typeof projectGraph>, tests: TestCase[]) {
   const linked = new Set(tests.filter((t) => !t.empty).flatMap((t) => t.scenarios));
   for (const doc of graph.documents) {
-    if (doc.layer === "system" || doc.frontmatter.status !== "verified") continue;
+    if (doc.frontmatter.status !== "verified") continue;
     for (const rule of doc.rules)
       for (const sc of rule.scenarios)
         if (!linked.has(sc.id)) fail("UNLINKED_VERIFIED", doc.path + ": " + sc.id);

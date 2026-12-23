@@ -64,7 +64,7 @@ Playwright must preserve the ordered describe path for identical test titles. A 
 
 ### BR-runs — Combine evidence
 
-A run must group compatible parts, preserve failures and isolate each document’s own results.
+A run must group compatible parts, preserve failures and evaluate each document in the project using its own scenarios.
 
 #### SC-r001 — Attempts and shards
 
@@ -72,7 +72,7 @@ Parts from a different attempt, revision or topology cannot be mixed. A missing 
 
 #### SC-r002 — Lifecycle
 
-A passing run can verify an active document. A later failure degrades it. A retired document retains its status.
+A passing run can verify an active document. A later failure degrades it. A retired document retains its status. An included rule counts only for the document that owns it.
 
 #### SC-r003 — Non-passing observations
 

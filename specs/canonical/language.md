@@ -40,7 +40,7 @@ CI checks the language of changes independently from the checks on test evidence
 
 ### BR-docs — Check specification language
 
-English specification validation must cover project Markdown including documentation while leaving the installed provider layer to its owner.
+English specification validation must cover every Markdown file under `specs/`, including documentation.
 
 #### SC-l005 — Project language policy
 

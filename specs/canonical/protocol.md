@@ -23,7 +23,7 @@ A reader runs the published inputs and obtains the documented results and errors
 
 #### SC-v002 — JSON Schema
 
-A consumer validates each example with an independent JSON Schema implementation. Unsupported versions are rejected. The operation manifest accepts an optional index of specification keys and paths. The project configuration accepts an optional English specification policy. Test observations can carry an ordered suite path to distinguish matching titles. Canonical prose supports local languages while keeping stable structural markers. The standard configuration excludes platform-specific threshold names.
+A consumer validates each example with an independent JSON Schema implementation. Unsupported versions are rejected. The operation manifest accepts an optional index of specification keys and paths. The project configuration accepts an optional English specification policy. Test observations can carry an ordered suite path to distinguish matching titles. Canonical prose supports local languages while keeping stable structural markers. The standard configuration excludes platform-specific threshold names. Documents share one set of project identifiers. Each include names a four-character document ID.
 
 #### SC-v003 — Replay
 

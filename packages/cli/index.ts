@@ -17,22 +17,19 @@ import {
   type Options,
 } from "./project.js";
 import { fingerprintFiles, loadResults, legacyEvidence, type MergedResults } from "./results.js";
-import { validateManaged } from "./bundle.js";
 import { files, json, read } from "./io.js";
 import { documentLanguageIssue } from "../language/index.js";
 export { checkLanguage } from "../language/index.js";
 
 export { configuration, inventory, projectGraph, scanProject, validateLinks } from "./project.js";
-export { createBundle, planSync, sync, validateManaged } from "./bundle.js";
 export { init } from "./init.js";
 export { identify, loadResults, runCommand, readRuns } from "./results.js";
 export { changes } from "./git.js";
 
 export function validate(options: Options & { results?: string | MergedResults }) {
   const config = configuration(options);
-  validateManaged(options.root, config);
   if (config.specLanguage === "en" || profileFor(config.profile)?.specLanguage === "en") {
-    for (const file of files(options.root, ["specs/**/*.md"], ["specs/system/**"])) {
+    for (const file of files(options.root, ["specs/**/*.md"])) {
       const issue = documentLanguageIssue(read(options.root, file));
       if (issue)
         fail(
@@ -47,7 +44,7 @@ export function validate(options: Options & { results?: string | MergedResults }
     }
   }
   const graph = projectGraph(options, config);
-  const own = graph.documents.filter((s) => s.layer === "project");
+  const own = graph.documents;
   if (!options.structureOnly && own.some((s) => s.frontmatter.status === "verified")) {
     validateLinks(graph, scanProject(options.root, config).tests);
     if (
@@ -69,7 +66,6 @@ export function validate(options: Options & { results?: string | MergedResults }
   const rules = own.flatMap((s) => s.rules);
   return {
     specs: own.length,
-    systemSpecs: graph.documents.length - own.length,
     requirements: rules.length,
     scenarios: rules.flatMap((r) => r.scenarios).length,
   };
@@ -110,7 +106,6 @@ export function coverage(options: AnalyzeOptions, graphOverride?: SpecGraph) {
   const { root } = options;
   const config = configuration(options);
   overrides(config, options);
-  validateManaged(root, config);
   const graph = graphOverride ?? projectGraph(options, config);
   const scan = scanProject(root, config);
   const operations = inventory(options, config);
@@ -185,11 +180,7 @@ export function coverage(options: AnalyzeOptions, graphOverride?: SpecGraph) {
   if (report.complete && !options.legacyReport) {
     for (const doc of graph.documents) {
       const owned = doc.rules.flatMap((r) => r.scenarios);
-      if (
-        doc.layer === "project" &&
-        owned.length &&
-        owned.every((sc) => outcomes.get(sc.id) === "passed")
-      )
+      if (owned.length && owned.every((sc) => outcomes.get(sc.id) === "passed"))
         confirmed.add(doc.key);
     }
   }
@@ -235,8 +226,7 @@ export function check(options: Options & Selection & { results?: string | Merged
       }),
     );
     for (const doc of graph.documents)
-      if (doc.layer === "project" && doc.frontmatter.status !== "retired")
-        doc.frontmatter.status = old.get(doc.key);
+      if (doc.frontmatter.status !== "retired") doc.frontmatter.status = old.get(doc.key);
     ({ proposal, confirmed } = coverage(
       { ...options, base: undefined, results: options.results },
       graph,

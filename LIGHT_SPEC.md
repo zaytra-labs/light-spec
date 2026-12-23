@@ -40,7 +40,6 @@ specs/
   AGENTS.md       short working instructions for agents and contributors
   canonical/      the requirements, one document per file
   docs/           rationale, design notes and decisions
-  system/         read-only requirements delivered by a provider, if there is one
 ```
 
 - Only files under `specs/canonical/` define requirements. Subfolders are free to use, for example one per component.
@@ -242,7 +241,7 @@ Without tooling the status relies on the honesty of its author and on review. Tr
 
 ## 8. Reuse rules
 
-When several documents need the same rules, put them in one `shared` document and include it.
+When several documents in the project need the same rules, put them in one `shared` document under `specs/canonical/` and include it.
 
 ```yaml
 includes:
@@ -255,10 +254,6 @@ includes:
 - Including only adds requirements. It cannot change or relax an included rule. State a stricter rule as a rule of your own.
 - The effective requirements of a document are its own rules plus all included ones. Read them together before a change.
 - Before you change a shared document, find every document that includes it. The change affects all of them.
-
-### Requirements from a provider
-
-A platform or library may deliver its own specifications to the projects built on it. They live in `specs/system/`, with documents under `specs/system/canonical/`. Never edit them. Refer to them with the provider's name before the identifier, such as `platform:auth`, and a link that starts with `specs/system/`. Provider documents never refer to project documents. Identifiers must be unique within each of the two layers.
 
 ## 9. Move and retire
 
@@ -337,7 +332,6 @@ The full rules are in `specs/LIGHT_SPEC.md`. Read them before your first change.
 6. Remove `status: verified` when you change a document. Set it again only after a complete
    test run in which every scenario of the document passed. Otherwise leave it absent.
 7. If the code and a document disagree, or the intended behavior is unclear, ask.
-8. Never edit `specs/system/`.
 ```
 
 ## 11. Review checklist

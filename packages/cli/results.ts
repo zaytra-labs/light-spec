@@ -27,12 +27,12 @@ import { combineRuns, commandReport, sameIdentity, type Evidence } from "../core
 import { header, withStatus } from "../core/graph.js";
 import { gitIdentity } from "./git.js";
 import { profileFor } from "./profiles.js";
-import { files, json, local, posix, read, write, sourceFilter, providerInput } from "./io.js";
+import { files, json, local, posix, read, write, sourceFilter } from "./io.js";
 
 export function fingerprintFiles(root: string, config: Config) {
   const profileFile = profileFor(config.profile)?.file;
   const required = files(root, [
-    "specs/{canonical,system}/**/*.md",
+    "specs/canonical/**/*.md",
     "light-spec.yml",
     ...(profileFile ? [profileFile] : []),
     "package.json",
@@ -53,17 +53,13 @@ export function fingerprintFiles(root: string, config: Config) {
     ...(config.inputs ? [] : ["**/*.md"]),
     (config.results ?? ".light-spec/results") + "/**",
   ]).filter(visible);
-  const explicit = [config.surfaces, config.tests?.catalog, config.system?.bundle].filter(
-    (v): v is string => !!v,
-  );
+  const explicit = [config.surfaces, config.tests?.catalog].filter((v): v is string => !!v);
   return [...new Set([...inputs, ...required, ...explicit])].sort();
 }
 export function fingerprint(root: string, config: Config, surfaces?: string) {
   const hash = createHash("sha256");
   for (const path of fingerprintFiles(root, config)) {
-    const data = readFileSync(
-      path === config.system?.bundle ? providerInput(root, path) : local(root, path),
-    );
+    const data = readFileSync(local(root, path));
     if (path.endsWith(".json") && data.includes('"fingerprint"') && data.includes('"identity"')) {
       // Custom report destinations can live under the default *.json input glob.
       try {

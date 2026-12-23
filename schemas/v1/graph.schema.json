@@ -7,26 +7,28 @@
       "type": "number",
       "const": 1
     },
-    "namespace": {
-      "$ref": "#/$defs/__schema0"
-    },
     "documents": {
       "type": "array",
       "items": {
         "type": "object",
         "properties": {
           "path": {
-            "$ref": "#/$defs/__schema1"
+            "type": "string",
+            "allOf": [
+              {
+                "pattern": "\\S"
+              },
+              {
+                "pattern": "^(?!.*(?:^|\\/)\\.[gG][iI][tT](?:\\/|$))(?!\\/|[a-zA-Z]:)(?!.*(?:^|\\/)\\.{1,2}(?:\\/|$))(?!.*\\/\\/)(?!.*\\/$)[^\\\\\\x00-\\x1f]+$"
+              },
+              {
+                "pattern": "^specs\\/canonical\\/.+\\.md$"
+              }
+            ],
+            "$ref": "#/$defs/__schema0"
           },
           "key": {
             "$ref": "#/$defs/__schema2"
-          },
-          "layer": {
-            "type": "string",
-            "enum": [
-              "project",
-              "system"
-            ]
           },
           "frontmatter": {
             "oneOf": [
@@ -34,16 +36,16 @@
                 "type": "object",
                 "properties": {
                   "id": {
-                    "$ref": "#/$defs/__schema3"
-                  },
-                  "title": {
                     "$ref": "#/$defs/__schema2"
                   },
+                  "title": {
+                    "$ref": "#/$defs/__schema1"
+                  },
                   "status": {
-                    "$ref": "#/$defs/__schema4"
+                    "$ref": "#/$defs/__schema3"
                   },
                   "service": {
-                    "$ref": "#/$defs/__schema0"
+                    "$ref": "#/$defs/__schema4"
                   },
                   "owners": {
                     "$ref": "#/$defs/__schema5"
@@ -90,16 +92,16 @@
                 "type": "object",
                 "properties": {
                   "id": {
-                    "$ref": "#/$defs/__schema3"
-                  },
-                  "title": {
                     "$ref": "#/$defs/__schema2"
                   },
+                  "title": {
+                    "$ref": "#/$defs/__schema1"
+                  },
                   "status": {
-                    "$ref": "#/$defs/__schema4"
+                    "$ref": "#/$defs/__schema3"
                   },
                   "service": {
-                    "$ref": "#/$defs/__schema0"
+                    "$ref": "#/$defs/__schema4"
                   },
                   "owners": {
                     "$ref": "#/$defs/__schema5"
@@ -159,7 +161,7 @@
                   "pattern": "^BR-[a-z0-9]{4}$"
                 },
                 "title": {
-                  "$ref": "#/$defs/__schema2"
+                  "$ref": "#/$defs/__schema1"
                 },
                 "line": {
                   "type": "integer",
@@ -167,7 +169,7 @@
                   "maximum": 9007199254740991
                 },
                 "text": {
-                  "$ref": "#/$defs/__schema2"
+                  "$ref": "#/$defs/__schema1"
                 },
                 "scenarios": {
                   "minItems": 1,
@@ -191,7 +193,6 @@
         "required": [
           "path",
           "key",
-          "layer",
           "frontmatter",
           "rules"
         ],
@@ -201,16 +202,11 @@
   },
   "required": [
     "version",
-    "namespace",
     "documents"
   ],
   "additionalProperties": false,
   "$defs": {
     "__schema0": {
-      "type": "string",
-      "pattern": "^[a-z][a-z0-9-]*$"
-    },
-    "__schema1": {
       "allOf": [
         {
           "pattern": "\\S"
@@ -219,17 +215,17 @@
           "pattern": "^(?!.*(?:^|\\/)\\.[gG][iI][tT](?:\\/|$))(?!\\/|[a-zA-Z]:)(?!.*(?:^|\\/)\\.{1,2}(?:\\/|$))(?!.*\\/\\/)(?!.*\\/$)[^\\\\\\x00-\\x1f]+$"
         }
       ],
-      "$ref": "#/$defs/__schema2"
+      "$ref": "#/$defs/__schema1"
     },
-    "__schema2": {
+    "__schema1": {
       "type": "string",
       "pattern": "\\S"
     },
-    "__schema3": {
+    "__schema2": {
       "type": "string",
       "pattern": "^[a-z0-9]{4}$"
     },
-    "__schema4": {
+    "__schema3": {
       "type": "string",
       "enum": [
         "verified",
@@ -238,13 +234,17 @@
         "retired"
       ]
     },
+    "__schema4": {
+      "type": "string",
+      "pattern": "^[a-z][a-z0-9-]*$"
+    },
     "__schema5": {
       "$ref": "#/$defs/__schema6"
     },
     "__schema6": {
       "type": "array",
       "items": {
-        "$ref": "#/$defs/__schema2"
+        "$ref": "#/$defs/__schema1"
       }
     },
     "__schema7": {
@@ -278,8 +278,7 @@
         "type": "object",
         "properties": {
           "spec": {
-            "type": "string",
-            "pattern": "^(?:[a-z][a-z0-9-]*:)?[a-z0-9]{4}$"
+            "$ref": "#/$defs/__schema2"
           },
           "ref": {
             "$ref": "#/$defs/__schema8"
@@ -298,7 +297,7 @@
     "__schema14": {
       "type": "array",
       "items": {
-        "$ref": "#/$defs/__schema1"
+        "$ref": "#/$defs/__schema0"
       }
     },
     "__schema15": {
@@ -309,7 +308,7 @@
           "pattern": "^SC-[a-z0-9]{4}$"
         },
         "title": {
-          "$ref": "#/$defs/__schema2"
+          "$ref": "#/$defs/__schema1"
         },
         "line": {
           "type": "integer",

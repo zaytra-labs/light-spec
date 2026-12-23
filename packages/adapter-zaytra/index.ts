@@ -29,7 +29,6 @@ const schema = contracts.config.extend({
 });
 
 const graph: GraphOptions = {
-  namespace: "zaytra",
   allowDuplicateFields: true,
   allowEmptyRule: true,
   allowEmptyContract: true,

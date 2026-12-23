@@ -48,7 +48,7 @@ Each check detects letters outside the Latin script. It accepts accents and punc
 
 If required product data must contain such letters, add a tracked `.language-allowlist` file. Give each exception a comment, a repository-relative path, whitespace and a narrow Unicode regular expression matching the original lines. Spell non-Latin letters in the expression with Unicode escapes. One entry per file is allowed. Duplicate or malformed entries, missing paths and unused patterns fail the check. Exceptions apply to file contents only.
 
-For a separate check on specifications, set `specLanguage: en` in `light-spec.yml`. This option is enabled in the Light Spec repository and implicit in `zaytra-compat`. It is off by default in other projects. The `specs validate` command checks all project Markdown under `specs/`, including untracked documentation, and excludes `specs/system/`. This check also runs with `--structure-only`. Repository file exceptions do not affect it.
+For a separate check on specifications, set `specLanguage: en` in `light-spec.yml`. This option is enabled in the Light Spec repository and implicit in `zaytra-compat`. It is off by default in other projects. The `specs validate` command checks all project Markdown under `specs/`, including untracked documentation. This check also runs with `--structure-only`. Repository file exceptions do not affect it.
 
 ## Collect reports
 
@@ -164,24 +164,9 @@ requiredParts: [python]
 
 Use top-level `unittest.TestCase` classes, ordinary `test_*` methods and a method docstring such as `"""SC-pair surface:Query.price aspect:happy-path"""`. Omit the optional surface and aspect for a simple unit test. The catalog command parses Python source with `ast`. It leaves out unconditional skips, marks empty bodies and rejects unsupported decorators. The run command imports the selected modules, uses the unittest loader and emits the observed method, class, outcome and any `self.executions`. The adapter targets direct synchronous test cases in standalone files. Use a project-specific producer for dynamically generated tests, inheritance hierarchies, pytest fixtures or custom loaders. Review the regenerated catalog whenever a test changes.
 
-## Provider and consumer
-
-In the provider project run `light-spec specs bundle --namespace shop --output shop.json`. Distribute this file with a versioned package. The command refuses to overwrite an existing output. In the consumer, configure the installed path.
-
-```yaml
-protocol: 1
-system:
-  namespace: shop
-  bundle: node_modules/my-provider/shop.json
-```
-
-The bundle path may refer to a package installed through a pnpm package link in the project's or workspace's virtual store. The link can only resolve to that package in `node_modules/.pnpm`. Nested links and redirected output paths remain invalid.
-
-Run `light-spec specs sync --dry-run` and inspect the plan. Run a full `specs sync` to install the bundle. Commit the managed rules and schema, ignore `specs/system/` and restore it during CI with `specs sync --system-only` before validation. Only replace files you own. A local conflict requires explicit reconciliation.
-
 ## GitHub Actions
 
-`init --ci` generates an npm workflow with read-only repository permissions. For example, `light-spec init --ci --runner vitest --test-command '["./node_modules/.bin/vitest","run","tests/pricing"]'` selects Vitest and a specific directory. Choose `node` (default), `jest`, `vitest`, `playwright` or `external`. Set up any additional language runtimes, browsers and services in your job. Only run commands from trusted workflow configuration. It assumes a committed lockfile and local CLI dependency. Add a system-only sync before validation in a provider-based project. The repository also offers a composite `actions/check` for an already installed project and two reusable workflows. Replace `COMMIT_SHA` with a reviewed commit from the Light Spec repository before use.
+`init --ci` generates an npm workflow with read-only repository permissions. For example, `light-spec init --ci --runner vitest --test-command '["./node_modules/.bin/vitest","run","tests/pricing"]'` selects Vitest and a specific directory. Choose `node` (default), `jest`, `vitest`, `playwright` or `external`. Set up any additional language runtimes, browsers and services in your job. Only run commands from trusted workflow configuration. It assumes a committed lockfile and local CLI dependency. The repository also offers a composite `actions/check` for an already installed project and two reusable workflows. Replace `COMMIT_SHA` with a reviewed commit from the Light Spec repository before use.
 
 ```yaml
 name: Contracts

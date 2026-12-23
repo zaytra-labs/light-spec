@@ -10,7 +10,6 @@ implementation:
   - .github/workflows/ci.yml
   - .github/workflows/statuses.yml
   - packages/core/changes.ts
-  - packages/cli/bundle.ts
   - packages/cli/io.ts
 status: verified
 ---
@@ -23,7 +22,7 @@ Project checks must respect Git boundaries and require a specification edit or a
 
 #### SC-c001 — Project setup
 
-Repeated initialization keeps previous entries and refuses to replace an existing hook.
+Initialization creates a single requirements directory at `specs/canonical/`. Repeated initialization keeps previous entries and refuses to replace an existing hook.
 
 #### SC-c002 — Staging and history
 
@@ -72,27 +71,3 @@ With hooks enabled an empty project must allow its initial commit. The first con
 #### SC-c013 — Reuse on main
 
 The generated workflow, reusable workflow and repository CI must run tests on pull requests and reuse eligible results on main. A missing or unsuitable artifact triggers fresh tests. The status writer must verify the selected source again and retain its original run link.
-
-### BR-sync — Deliver public contracts
-
-A project must synchronize only managed files from the configured provider and preserve its own content.
-
-#### SC-b001 — Provider and consumer
-
-A synchronized consumer sees the public document and qualified rules. A local change to managed guidance is detected.
-
-#### SC-b002 — Invalid bundle
-
-A modified digest or invalid output path stops synchronization before writing.
-
-#### SC-b003 — Managed file removal
-
-A later bundle may remove an obsolete managed file. An unrelated local file blocks cleanup.
-
-#### SC-b004 — Redirected output
-
-A symbolic link in the destination stops synchronization.
-
-#### SC-b005 — Installed providers
-
-A package manager links a scoped package to its pnpm store. The CLI reads and hashes the expected bundle. An unrelated directory or link inside that package is rejected.

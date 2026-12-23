@@ -8,7 +8,7 @@ Each schema has a unique absolute `$id`. Register the bundled schemas with the v
 
 ## 1. Documents
 
-An author edits UTF-8 Markdown under `specs/canonical/`. A provider layer, if present, lives under `specs/system/canonical/`. A canonical file begins with a YAML mapping between two standalone `---` delimiters. Use string identifiers, including quotes around numeric IDs. Duplicate YAML keys and alias expansion are invalid. The mapping follows `frontmatter.schema.json`. The project owns the content. The system layer is read-only.
+An author edits UTF-8 Markdown under `specs/canonical/`. A canonical file begins with a YAML mapping between two standalone `---` delimiters. Use string identifiers, including quotes around numeric IDs. Duplicate YAML keys and alias expansion are invalid. The mapping follows `frontmatter.schema.json`. The project owns the content.
 
 ```markdown
 ---
@@ -30,11 +30,11 @@ Orders of at least 50 units must ship free.
 When an order reaches 50 units, its shipping charge is zero.
 ```
 
-IDs are stable across renames. A short ID has exactly four characters from `[a-z0-9]`. Rule and scenario IDs have the prefixes `BR-` and `SC-`. Each namespace has independent unique document, rule and scenario IDs. Invalid or duplicate IDs stop graph construction. A feature requires a service and parent. Implementations must reject repeated values within a frontmatter list, including repeated included IDs. Implementations must check the existence of project implementation paths, which can refer to files or directories.
+IDs are stable across renames. A short ID has exactly four characters from `[a-z0-9]`. Rule and scenario IDs have the prefixes `BR-` and `SC-`. Document, rule and scenario IDs must each be unique in the project. Invalid or duplicate IDs stop graph construction. A feature requires a service and parent. Implementations must reject repeated values within a frontmatter list, including repeated included IDs. Implementations must check the existence of project implementation paths, which can refer to files or directories.
 
 After frontmatter a document with requirements has exactly one `## Requirements` section. Its only headings are `### BR-xxxx — Title` and `#### SC-xxxx — Title`. An ASCII hyphen separator is also valid. A rule has a nonempty normative statement followed by at least one scenario. The heading markers and identifiers are fixed. Titles and prose can use any language. The parser does not require an English verb. A scenario has a nonempty prose description. Machine steps such as `- GIVEN` and uppercase normative keywords in prose are invalid. The rejected keywords are `MUST`, `SHALL`, `SHOULD` and `MAY` as whole words outside inline code. The rejected steps are lines in a scenario that start with `GIVEN`, `WHEN`, `THEN`, `AND` or `BUT`, optionally after a list marker or in bold. A document can be frontmatter-only when composing includes, grouping as a service, library or index, or retiring a contract. Keep rationale in `specs/docs/`.
 
-`document` and `graph` carry parsed data. Line numbers start at 1. The source path is project-relative with forward slashes. Reject empty, absolute, traversal and backslash paths. IDs in owned text are unqualified. A graph node key in the system layer is `namespace:id`. The namespace must be a lowercase slug starting with a letter. A project may use the same short ID as its provider.
+`document` and `graph` carry parsed data. Line numbers start at 1. The source path is project-relative with forward slashes. Reject empty, absolute, traversal and backslash paths. Each graph key is the four-character ID of the corresponding document.
 
 ### Types
 
@@ -54,13 +54,13 @@ The type tells a reader what the document is for. It affects validation in two w
 
 ```yaml
 includes:
-  - spec: shop:ship
-    ref: "[[specs/system/canonical/shipping]]"
+  - spec: ship
+    ref: "[[specs/canonical/shipping]]"
 ```
 
-Resolve an unqualified ID within the owner's layer. A qualified reference addresses the configured provider only. Check both ID and link against the target. Project links may point into the system layer. Provider links cannot point back. Ignore a wiki label and fragment for file lookup. Add `.md` when the target omits its extension. Validate links inside project documents and delivered canonical text, except inline and fenced code. Parent, related documents, dependencies and architecture references are navigation edges.
+Resolve each include within the project. Its four-character ID and link must identify the same document under `specs/canonical/`. Ignore a wiki label and fragment for file lookup. Add `.md` when the target omits its extension. Validate links inside project documents, except inline and fenced code. Parent, related documents, dependencies and architecture references are navigation edges.
 
-Walk includes depth-first in declaration order. Reject a repeated key on the active path. Emit the source list on first visit, emit rules after children, once per qualified rule. There is no override. Carry the original owner. Qualify imported rule and scenario headings in the effective Markdown. Included scenarios do not become local status obligations.
+Walk includes depth-first in declaration order. Reject a repeated key on the active path. Emit the source list on first visit, emit rules after children, once per rule. Keep the original headings and owner. Included scenarios count only toward the status of the document that defines them.
 
 ## 2. Source changes
 
@@ -72,7 +72,7 @@ For each unchanged project document whose `implementation` contains a changed pa
 Spec-Unchanged: ship - rename a private formatter
 ```
 
-Reject missing reasons, blank reasons and template placeholders. Earlier reasons cannot cover a later edit. For staged changes the pending message is the only commit. For staged or history checks validate the canonical documents and their implementation paths from the selected snapshot. Restore any provider layer before the check. When using staged results, stage the tested changes, including any new files used in the fingerprint. Look up previous statuses by ID. A new result status must match an evidence-based proposal unless the caller explicitly requests structure-only validation. A retained `verified` after a change to the Markdown body or parsed metadata other than the status also requires a fresh complete run passing all owned scenarios. A move alone preserves the claim. A status-only edit cannot justify an implementation change. Removing a status or choosing `retired` is an author decision. Deleting a document in the same change as its implementation is invalid unless the document was already retired in the base snapshot. The check cannot judge the correctness of a justification or detect all omissions from implementation lists.
+Reject missing reasons, blank reasons and template placeholders. Earlier reasons cannot cover a later edit. For staged changes the pending message is the only commit. For staged or history checks validate the canonical documents and their implementation paths from the selected snapshot. When using staged results, stage the tested changes, including any new files used in the fingerprint. Look up previous statuses by ID. A new result status must match an evidence-based proposal unless the caller explicitly requests structure-only validation. A retained `verified` after a change to the Markdown body or parsed metadata other than the status also requires a fresh complete run passing all owned scenarios. A move alone preserves the claim. A status-only edit cannot justify an implementation change. Removing a status or choosing `retired` is an author decision. Deleting a document in the same change as its implementation is invalid unless the document was already retired in the base snapshot. The check cannot judge the correctness of a justification or detect all omissions from implementation lists.
 
 ## 3. Static model
 
@@ -121,11 +121,9 @@ A `proposal` changes only project documents. Evaluate each document's own scenar
 
 Status absence is represented by null in a proposal. A change with `to: null` removes just the status line. In a complete run every active declaration has observations for the required modes. A remaining unrun scenario therefore has no active link. Only differences appear in the change list. Recheck the input snapshot and previous status before applying a proposal. Preserve the Markdown body. A second application of the same observations to the updated document must yield an empty proposal. An incomplete run alone cannot clear an existing status. Authors should remove stale results after changing requirements.
 
-## 6. Distribution and trust
+## 6. Trust
 
-A `bundle` v1 includes a namespace and relative paths with UTF-8 text and lowercase hexadecimal SHA-256 digests. Include all provider canonical files, managed rules and schemas, plus documents explicitly marked `distribution: public`. Reject references to unpublished files. Rewrite provider wiki paths into `specs/system/` during synchronization. Only a full synchronization installs project-level managed rules and schema. A system-only sync leaves them untouched for drift detection.
-
-Treat external assets as data. Never load a provider module or execute an artifact to validate it. Digests detect corruption and do not authenticate a publisher. Pin the origin and version externally. Limit write access to reviewed sources and a dedicated status branch. Untrusted PR jobs should have read-only permissions.
+Treat reports as data. Never execute an artifact to validate it. Digests detect corruption and do not authenticate a publisher. Pin the origin and version externally. Limit write access to reviewed sources and a dedicated status branch. Untrusted PR jobs should have read-only permissions.
 
 ### Reusing evidence after a merge
 
@@ -161,12 +159,10 @@ Conformance vectors refer to problems by these codes. A conforming reader report
 | `EMPTY_SCENARIO`         | A scenario has no description                                                       |
 | `GHERKIN`                | A scenario uses machine steps                                                       |
 | `KEYWORD`                | Prose uses an uppercase normative keyword                                           |
-| `DUPLICATE_ID`           | Two documents, rules or scenarios of a layer share an ID                            |
+| `DUPLICATE_ID`           | Two documents, rules or scenarios in a project share an ID                          |
 | `UNKNOWN_SPEC`           | A referenced document ID does not exist                                             |
 | `INCLUDE_MISMATCH`       | The ID and the link of an include name different documents                          |
 | `CYCLE`                  | A document includes itself, directly or through others                              |
-| `NAMESPACE`              | The provider namespace is not a valid slug or differs from the configured one       |
-| `LAYER`                  | A provider document links to the project                                            |
 | `BROKEN_LINK`            | A wiki link has no target file                                                      |
 | `MISSING_IMPLEMENTATION` | An implementation path does not exist                                               |
 | `UNCHANGED_SPEC`         | An implementation changed without a specification edit or a valid reason            |
@@ -188,4 +184,4 @@ Conformance vectors refer to problems by these codes. A conforming reader report
 | `MISSING_PART`           | A required part is absent                                                           |
 | `MIXED_RUNS`             | Parts have different identities                                                     |
 
-The reference CLI has further codes for its own configuration, files, bundles and commands. They are not part of the protocol.
+The reference CLI has further codes for its own configuration, files and commands. They are not part of the protocol.

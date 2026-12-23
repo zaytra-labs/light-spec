@@ -2,22 +2,11 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { resolve } from "node:path";
 import { execFileSync } from "node:child_process";
-import { readFileSync } from "node:fs";
-import {
-  coverage,
-  createBundle,
-  validate,
-  sync,
-  projectGraph,
-  init,
-  identify,
-  loadResults,
-} from "../dist/cli/index.js";
-import { compose, contracts } from "../dist/core/index.js";
+import { coverage, validate, init, identify, loadResults } from "../dist/cli/index.js";
+import { contracts } from "../dist/core/index.js";
 import { scaffold } from "../dist/cli/scaffold.js";
 import { differences } from "../scripts/compare-static.mjs";
 import { fixture } from "./fixture.mjs";
-const read = (path) => readFileSync("examples/" + path, "utf8");
 
 test("SC-x001 the example project and portable catalog have executable links", () => {
   assert.equal(validate({ root: resolve("examples/node") }).scenarios, 1);
@@ -32,16 +21,6 @@ test("SC-x001 the example project and portable catalog have executable links", (
   });
   assert.match(result.files[0].content, /test.fixme/);
   assert.match(result.files[1].content, /price\(quantity: \$quantity\)/);
-});
-test("SC-x002 the example client consumes the exact published provider bundle", (t) => {
-  const { root, put } = fixture(t);
-  const bundle = createBundle(resolve("examples/provider"), "shop");
-  assert.deepEqual(bundle, JSON.parse(read("consumer/vendor/shop.json")));
-  for (const item of ["light-spec.yml", "vendor/shop.json", "specs/canonical/cart.md"])
-    put(item, read("consumer/" + item));
-  sync(root, { protocol: 1, system: { namespace: "shop", bundle: "vendor/shop.json" } });
-  assert.match(compose(projectGraph({ root }), "cart"), /shop:SC-free/);
-  assert.equal(bundle.files.length, 2);
 });
 test("SC-x005 the CLI exports reusable manifests without leaking internal targets", (t) => {
   const { root, put, file } = fixture(t);

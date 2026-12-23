@@ -51,9 +51,7 @@ export function scaffold(
   const config = configuration(ctx);
   const graph = projectGraph(ctx, config),
     ops = inventory(ctx, config) ?? [];
-  const docs = graph.documents.filter(
-    (s) => s.layer === "project" && s.frontmatter.status !== "retired",
-  );
+  const docs = graph.documents.filter((s) => s.frontmatter.status !== "retired");
   const matching = (op: Operation, ref: string) => op.id === ref || op.aliases?.includes(ref);
   const spec = docs.find((d) => d.key === target);
   const candidates = ops.filter(

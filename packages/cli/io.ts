@@ -9,7 +9,6 @@ import {
 } from "node:fs";
 import { createHash, randomUUID } from "node:crypto";
 import { spawnSync } from "node:child_process";
-import { realpathSync } from "node:fs";
 import ignore from "ignore";
 import { join, dirname, relative, resolve } from "node:path";
 import { globSync } from "tinyglobby";
@@ -27,25 +26,6 @@ export function local(root: string, file: string) {
   }
   return current;
 }
-/** Only the installed package directory may be a link. Never use this for writes. */
-export function providerInput(root: string, file: string) {
-  const parts = /^node_modules\/((?:@[^/]+\/)?[^/]+)\/(.+)$/.exec(safePath(file));
-  if (!parts) return local(root, file);
-  const pkg = parts[1]!,
-    rest = parts[2]!;
-  const parent = local(root, dirname("node_modules/" + pkg));
-  const folder = join(parent, pkg.split("/").at(-1)!);
-  if (!lstatSync(folder, { throwIfNoEntry: false })?.isSymbolicLink()) return local(root, file);
-  const target = realpathSync(folder);
-  for (let base = realpathSync(root); ; base = dirname(base)) {
-    const rel = posix(relative(join(base, "node_modules"), target));
-    if (/^\.pnpm\/[^/]+\/node_modules\//.test(rel) && rel.split("/").slice(3).join("/") === pkg)
-      return local(target, rest);
-    if (dirname(base) === base) break;
-  }
-  fail("SYMLINK", file + " must resolve to its package in a pnpm virtual store");
-}
-
 export function read(root: string, file: string) {
   return readFileSync(local(root, file), "utf8");
 }

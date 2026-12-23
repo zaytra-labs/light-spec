@@ -20,7 +20,17 @@ test("SC-c001 init is repeatable and preserves existing hooks and ignore entries
   assert.deepEqual(planned, init(root, opts));
   assert.deepEqual(init(root, opts).changes, []);
   assert.equal(git("config", "core.hooksPath"), ".githooks");
-  assert.match(get(".gitignore"), /^user-entry\n/);
+  assert.equal(get(".gitignore"), "user-entry\nnode_modules/\n*.tgz\n.light-spec/\n");
+  assert.deepEqual(
+    planned.changes.filter((file) => file.startsWith("specs/")),
+    [
+      "specs/AGENTS.md",
+      "specs/docs/index.md",
+      "specs/schema/spec.schema.json",
+      "specs/canonical/.gitkeep",
+      "specs/canonical/shipping.md",
+    ],
+  );
   put(".githooks/commit-msg", "custom");
   assert.throws(() => init(root, opts), { code: "HOOK_CONFLICT" });
   assert.equal(get(".githooks/commit-msg"), "custom");

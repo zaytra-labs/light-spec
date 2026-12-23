@@ -96,13 +96,17 @@ test("SC-v002 validates portable payloads against every published JSON Schema", 
     report,
     snapshot: { version: 1, files: [path], documents: { [path]: example } },
     changes: { version: 1, paths: [path], commits: [] },
-    bundle: {
-      version: 1,
-      namespace: "base",
-      files: [{ path, content: example, sha256: "a".repeat(64) }],
-    },
     config,
   };
+  assert.deepEqual(Object.keys(graph).sort(), ["documents", "version"]);
+  assert.deepEqual(Object.keys(graph.documents[0]).sort(), ["frontmatter", "key", "path", "rules"]);
+  assert.equal(
+    contracts.frontmatter.safeParse({
+      ...data.frontmatter,
+      includes: [{ spec: "other:demo", ref: "[[specs/canonical/shipping]]" }],
+    }).success,
+    false,
+  );
   assert.equal(readdirSync("schemas/v1").length, Object.keys(contracts).length);
   const ajv = new Ajv({ strict: false, allErrors: true });
   const ids = new Set();

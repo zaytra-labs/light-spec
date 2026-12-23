@@ -4,17 +4,22 @@
   "type": "object",
   "properties": {
     "path": {
+      "type": "string",
+      "allOf": [
+        {
+          "pattern": "\\S"
+        },
+        {
+          "pattern": "^(?!.*(?:^|\\/)\\.[gG][iI][tT](?:\\/|$))(?!\\/|[a-zA-Z]:)(?!.*(?:^|\\/)\\.{1,2}(?:\\/|$))(?!.*\\/\\/)(?!.*\\/$)[^\\\\\\x00-\\x1f]+$"
+        },
+        {
+          "pattern": "^specs\\/canonical\\/.+\\.md$"
+        }
+      ],
       "$ref": "#/$defs/__schema0"
     },
     "key": {
-      "$ref": "#/$defs/__schema1"
-    },
-    "layer": {
-      "type": "string",
-      "enum": [
-        "project",
-        "system"
-      ]
+      "$ref": "#/$defs/__schema2"
     },
     "frontmatter": {
       "oneOf": [
@@ -179,7 +184,6 @@
   "required": [
     "path",
     "key",
-    "layer",
     "frontmatter",
     "rules"
   ],
@@ -257,8 +261,7 @@
         "type": "object",
         "properties": {
           "spec": {
-            "type": "string",
-            "pattern": "^(?:[a-z][a-z0-9-]*:)?[a-z0-9]{4}$"
+            "$ref": "#/$defs/__schema2"
           },
           "ref": {
             "$ref": "#/$defs/__schema8"

@@ -134,7 +134,6 @@ test("SC-l004 limits message checks to the range and includes both pull request 
 test("SC-l005 validates local specification prose under the selected English policy", (t) => {
   const { root, put, get } = fixture(t);
   init(root, { example: true });
-  put("specs/system/docs/foreign.md", han);
   put("specs/docs/context.md", "Heading\n" + greek);
   assert.equal(validate({ root }).specs, 1);
   put("light-spec.yml", "protocol: 1\nspecLanguage: en\n");

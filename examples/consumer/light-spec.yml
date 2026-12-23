@@ -1,4 +1,0 @@
-protocol: 1
-system:
-  namespace: shop
-  bundle: vendor/shop.json

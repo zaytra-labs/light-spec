@@ -115,7 +115,7 @@ export function analyze(input: CoverageInput) {
             ).test(key)),
       ),
     )?.reason;
-  const docs = graph.documents.filter((s) => s.layer === "project");
+  const docs = graph.documents;
   const specs = docs.map((d) => ({
     ...d.frontmatter,
     path: d.path,

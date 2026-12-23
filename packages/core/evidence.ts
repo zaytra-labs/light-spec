@@ -80,7 +80,6 @@ export function proposeStatuses(
 ): Proposal {
   const changes: Proposal["changes"] = [];
   for (const doc of graph.documents) {
-    if (doc.layer !== "project") continue;
     const from = doc.frontmatter.status;
     const scenarios = doc.rules.flatMap((r) => r.scenarios.map((s) => s.id));
     const to = nextStatus(

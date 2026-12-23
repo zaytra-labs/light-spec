@@ -21,15 +21,11 @@ status: verified
 
 ### BR-demo — Provide runnable examples
 
-The project examples must demonstrate standalone, external and provider-based adoption.
+The project examples must demonstrate standalone usage and external test runners.
 
 #### SC-x001 — Standalone and API
 
-Both examples pass their own static policy. The API example can generate a disabled Playwright test and consume a Python unittest report. The Node example imports the implementation named by the contract from a separate source file. The editor schema points to the shared definition. Initialized projects receive a standalone schema.
-
-#### SC-x002 — Provider bundle
-
-The shipped bundle matches a fresh build and exposes qualified provider scenarios to the example client.
+Both examples read requirements exclusively from `specs/canonical/` and pass their own static policy. The API example can generate a disabled Playwright test and consume a Python unittest report. The Node example imports the implementation named by the contract from a separate source file. The editor schema points to the shared definition. Initialized projects receive a standalone schema.
 
 #### SC-x005 — Manifest export
 

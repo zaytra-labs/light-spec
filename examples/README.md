@@ -1,6 +1,6 @@
 # Runnable examples
 
-From the repository root, run `npm ci` and `npm run build`. Each example uses the local distribution. To check the static examples and bundle in temporary fixtures, run `node --test tests/examples.test.mjs`.
+From the repository root, run `npm ci` and `npm run build`. Each example uses the local distribution. To check the examples, run `node --test tests/examples.test.mjs`.
 
 ## Node
 
@@ -29,14 +29,3 @@ node dist/cli/main.js --root examples/api specs record-results .light-spec/resul
 ```
 
 The CLI compares the identity before and after the run. The adapter records the method and outcome from unittest and includes the observed resolver call. Expect one covered scenario, one covered operation and a proposal to verify `cost`. The test exercises the resolver directly without starting an HTTP server.
-
-## Supplier and client
-
-```sh
-node dist/cli/main.js --root examples/provider specs bundle --namespace shop --output .light-spec/shop.json
-node dist/cli/main.js --root examples/consumer specs sync --dry-run
-node dist/cli/main.js --root examples/consumer specs sync
-node dist/cli/main.js --root examples/consumer specs compose cart
-```
-
-The consumer already has a pinned copy of the example bundle in `vendor/shop.json`. The provider command independently produces the same data. The provider keeps an internal design note out of the bundle. When re-running the provider example, choose a new output file. The CLI never overwrites an existing export.

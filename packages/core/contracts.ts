@@ -8,19 +8,19 @@ const path = text.regex(
 const id = z.string().regex(/^[a-z0-9]{4}$/);
 const sc = z.string().regex(/^SC-[a-z0-9]{4}$/);
 const ui = z.string().regex(/^UI-[a-z0-9]{4}$/);
-const namespace = z.string().regex(/^[a-z][a-z0-9-]*$/);
+const slug = z.string().regex(/^[a-z][a-z0-9-]*$/);
 const wiki = z.string().regex(/^\[\[[^\]\n]+\]\]$/);
 const status = z.enum(["verified", "failed", "degraded", "retired"]);
 const ids = z.array(text);
 const include = z.strictObject({
-  spec: z.string().regex(/^(?:[a-z][a-z0-9-]*:)?[a-z0-9]{4}$/),
+  spec: id,
   ref: wiki,
 });
 const fields = {
   id,
   title: text,
   status: status.optional(),
-  service: namespace.optional(),
+  service: slug.optional(),
   owners: ids.optional(),
   tags: ids.optional(),
   parent: wiki.optional(),
@@ -32,7 +32,7 @@ const fields = {
   implementation: z.array(path).optional(),
 };
 const frontmatter = z.discriminatedUnion("type", [
-  z.strictObject({ ...fields, type: z.literal("feature"), service: namespace, parent: wiki }),
+  z.strictObject({ ...fields, type: z.literal("feature"), service: slug, parent: wiki }),
   z.strictObject({
     ...fields,
     type: z.enum(["index", "service", "rule", "contract", "shared", "library"]),
@@ -46,14 +46,14 @@ const rule = z.strictObject({
   text,
   scenarios: z.array(scenario).min(1),
 });
+const documentPath = path.regex(/^specs\/canonical\/.+\.md$/);
 const document = z.strictObject({
-  path,
-  key: text,
-  layer: z.enum(["project", "system"]),
+  path: documentPath,
+  key: id,
   frontmatter,
   rules: z.array(rule),
 });
-const graph = z.strictObject({ version: z.literal(1), namespace, documents: z.array(document) });
+const graph = z.strictObject({ version: z.literal(1), documents: z.array(document) });
 const operation = z.strictObject({
   id: text,
   kind: text,
@@ -191,17 +191,12 @@ const report = z.object({
 const snapshot = z.strictObject({
   version: z.literal(1),
   files: z.array(path),
-  documents: z.record(path, z.string()),
+  documents: z.record(documentPath, z.string()),
 });
 const changes = z.strictObject({
   version: z.literal(1),
   paths: z.array(path),
   commits: z.array(z.strictObject({ paths: z.array(path), reasons: z.record(id, text) })),
-});
-const bundle = z.strictObject({
-  version: z.literal(1),
-  namespace,
-  files: z.array(z.strictObject({ path, content: z.string(), sha256: digest })),
 });
 const thresholds = z.strictObject(
   Object.fromEntries(
@@ -219,7 +214,7 @@ const thresholds = z.strictObject(
 );
 const config = z.strictObject({
   protocol: z.literal(1),
-  profile: namespace.optional(),
+  profile: slug.optional(),
   specLanguage: z.literal("en").optional(),
   tests: z
     .strictObject({
@@ -233,7 +228,6 @@ const config = z.strictObject({
     })
     .optional(),
   surfaces: path.optional(),
-  system: z.strictObject({ namespace, bundle: path }).optional(),
   results: path.optional(),
   inputs: ids.min(1).optional(),
   thresholds: thresholds.optional(),
@@ -261,7 +255,6 @@ export const contracts = {
   report,
   snapshot,
   changes,
-  bundle,
   config,
 };
 export type Frontmatter = z.infer<typeof frontmatter>;
@@ -279,7 +272,6 @@ export type Config = z.infer<typeof config>;
 export type Snapshot = z.infer<typeof snapshot>;
 export type ChangeSet = z.infer<typeof changes>;
 export type Violation = z.infer<typeof violation>;
-export type Bundle = z.infer<typeof bundle>;
 export const safePath = (value: string) => path.parse(value);
 export const unique = (items: Iterable<string>) => [...new Set(items)].sort();
 export class SpecError extends Error {

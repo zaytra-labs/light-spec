@@ -140,7 +140,7 @@ export function init(
   if (!options.ci && (options.runner !== undefined || options.testCommand !== undefined))
     fail("FLAGS", "Use --ci to configure a test command");
   if (options.ci) planned.set(".github/workflows/light-spec.yml", template(options));
-  const ignore = ["node_modules/", "*.tgz", ".light-spec/", "specs/system/"];
+  const ignore = ["node_modules/", "*.tgz", ".light-spec/"];
   const previous = existsSync(local(root, ".gitignore")) ? read(root, ".gitignore") : "";
   const extra = ignore.filter((line) => !previous.split(/\r?\n/).includes(line));
   if (extra.length)

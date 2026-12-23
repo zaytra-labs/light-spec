@@ -228,6 +228,17 @@ test("SC-r002 applies status transitions only to owned scenarios with sufficient
   }
   const { outcomes, report } = check({ evidence });
   assert.equal(contracts.report.parse(report).passed, true);
+  const shared = buildGraph({
+    [doc]: example,
+    "specs/canonical/cart.md":
+      "---\nid: cart\ntype: library\ntitle: Cart\nincludes:\n  - spec: demo\n    ref: '[[specs/canonical/shipping]]'\n---\n",
+  });
+  const result = check({ graph: shared, evidence });
+  assert.equal(result.report.totals.scenarios.total, 1);
+  assert.deepEqual(
+    proposeStatuses(shared, evidence, result.outcomes).changes.map((c) => c.id),
+    ["demo"],
+  );
   const proposal = proposeStatuses(graph, evidence, outcomes);
   assert.equal(contracts.proposal.parse(proposal).changes[0].to, "verified");
   assert.equal(
