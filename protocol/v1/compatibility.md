@@ -38,6 +38,6 @@ The comparison checks six aggregate metrics, specification ownership and status,
 
 Use `light-spec test coverage --legacy-report <directory> --topology monolith` to inspect Jest-shaped reports and Playwright v2 observations. The importer can compare reported revisions and topology but cannot establish full source provenance or completeness from those formats. The check and status writer require native v1 evidence. Use the native runner wrappers for decisions.
 
-The standard workflow records the exact source revision tested on a push. Reusing an earlier PR run after a squash merge would require a separate trusted adapter verifying the merge tree, associated PR, run, attempt and artifact identity. The reference workflow intentionally does not rewrite a revision to claim that relationship.
+Like Zaytra, the [GitHub Actions integration](integrations.md#github-actions) can reuse the merged PR's results on main, including after a squash merge. It validates the tested tree and original attempt against GitHub and preserves the report identity. Light Spec requires complete passing native evidence for this shortcut. Otherwise the check runs fresh tests.
 
 To migrate in stages, compare the two static reports on identical sources, replay runner results in a read-only job and review the proposed status diff. Enable only one status writer. Preserve the existing project's release and changeset policies.

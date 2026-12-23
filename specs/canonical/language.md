@@ -36,7 +36,7 @@ A change must pass a separate language check for the pull request title, body an
 
 #### SC-l004 — Pull request edits
 
-CI checks the language of changes independently from the checks on test evidence. A change to the title, body or any commit in range triggers a failing check if it contains a non-Latin letter. Earlier commits and file exceptions do not affect that result. The Python example runs separately from file and message checks.
+CI checks the language of changes independently from the checks on test evidence. A change to the title, body or any commit in range triggers a failing check if it contains a non-Latin letter. Earlier commits and file exceptions do not affect that result. Reusing a test run on main does not skip the tracked file check.
 
 ### BR-docs — Check specification language
 

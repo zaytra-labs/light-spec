@@ -218,14 +218,23 @@ function paths(directory: string) {
 export function readRuns(dir: string): Run[] {
   return paths(dir).map((p) => parseData(contracts.run, json(p), p));
 }
+
+/** Supplied in memory by the CI adapter, never read from an artifact or project config. */
+export interface MergedResults {
+  directory: string;
+  target: string;
+  source: Identity;
+}
+
 export function loadResults(
   root: string,
   config: Config,
-  dir: string,
+  results: string | MergedResults,
   topology?: string,
   expectedParts?: string[],
   surfaces?: string,
 ): Evidence {
+  const dir = typeof results === "string" ? results : results.directory;
   const evidence = combineRuns(readRuns(resolve(root, dir)), expectedParts ?? config.requiredParts);
   const actual = identify(
     root,
@@ -235,6 +244,23 @@ export function loadResults(
     surfaces,
   );
   const id = evidence.identity;
+  if (typeof results !== "string") {
+    if (
+      !actual.tree ||
+      !actual.repository ||
+      actual.revision !== results.target ||
+      !sameIdentity(id, results.source) ||
+      !sameIdentity(id, {
+        ...actual,
+        revision: results.source.revision,
+        attempt: results.source.attempt,
+      })
+    )
+      fail("STALE_RESULTS", "Report does not match the tested merge or current checkout");
+    if (!evidence.complete || evidence.tests.some((t) => !["passed", "skipped"].includes(t.status)))
+      fail("INCOMPLETE_RESULTS", "Only complete passing pull request results can be reused");
+    return evidence;
+  }
   if (
     process.env.GITHUB_ACTIONS === "true" &&
     process.env.GITHUB_RUN_ID &&
@@ -338,7 +364,13 @@ export function legacyEvidence(
   return { identity, tests, missingParts: [], complete: false };
 }
 
-export function applyProposal(root: string, config: Config, proposal: Proposal, surfaces?: string) {
+export function applyProposal(
+  root: string,
+  config: Config,
+  proposal: Proposal,
+  surfaces?: string,
+  merged?: MergedResults,
+) {
   const { identity } = proposal;
   const pending = proposal.changes.map((change) => {
     const before = read(root, change.path);
@@ -355,7 +387,8 @@ export function applyProposal(root: string, config: Config, proposal: Proposal, 
   const current = identify(root, config, identity.topology, identity.runId, surfaces);
   if (
     current.fingerprint !== identity.fingerprint ||
-    current.revision !== identity.revision ||
+    current.revision !== (merged?.target ?? identity.revision) ||
+    (merged && !sameIdentity(merged.source, identity)) ||
     current.tree !== identity.tree
   )
     fail("STALE_PROPOSAL", "Recompute results");

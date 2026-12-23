@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 import { Command } from "commander";
-import { readFileSync, realpathSync } from "node:fs";
+import { appendFileSync, readFileSync, realpathSync } from "node:fs";
 import { resolve } from "node:path";
 import { compose, fail, SpecError } from "../core/index.js";
 import { check, checkLanguage, coverage, validate, hasDefaultResults } from "./index.js";
@@ -10,6 +10,7 @@ import { createBundle, sync } from "./bundle.js";
 import { scaffold } from "./scaffold.js";
 import { applyProposal, runCommand, identify } from "./results.js";
 import { write } from "./io.js";
+import { tryReuse } from "./github.js";
 
 const { version } = JSON.parse(
   readFileSync(new URL("../../package.json", import.meta.url), "utf8"),
@@ -181,6 +182,25 @@ test
   .action((o) => {
     const ctx = context();
     output(identify(ctx.root, configuration(ctx), o.topology, o.runId, ctx.surfaces));
+  });
+test
+  .command("reuse")
+  .description("Check the merged pull request's results on a GitHub Actions push to main")
+  .option("--base <ref>", "Check changes relative to the previous main commit")
+  .option("--artifact <prefix>", "Artifact name before the attempt suffix", "light-spec")
+  .option("--topology <name>", "Expected test topology", "local")
+  .option("--record <run/attempt>", "Recheck the selected source and apply its status proposal")
+  .action((o) => {
+    if (o.record !== undefined && o.base) fail("FLAGS", "Use --base or --record separately");
+    const result = tryReuse({ ...context(), ...o });
+    if (process.env.GITHUB_OUTPUT)
+      appendFileSync(process.env.GITHUB_OUTPUT, "source=" + result.source + "\n");
+    output(
+      result,
+      "reason" in result
+        ? "No reusable results (" + result.reason + "). Run fresh tests."
+        : "Reused results from PR #" + result.pr + ", run " + result.source,
+    );
   });
 test
   .command("run [command...]")

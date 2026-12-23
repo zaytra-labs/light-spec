@@ -185,12 +185,17 @@ Run `light-spec specs sync --dry-run` and inspect the plan. Run a full `specs sy
 
 ```yaml
 name: Contracts
+run-name: >-
+  ${{ github.event_name == 'pull_request' && format('PR #{0} @ {1}',
+  github.event.pull_request.number, github.sha) || github.ref_name }}
 on:
   pull_request:
   push:
     branches: [main]
 permissions:
   contents: read
+  actions: read
+  pull-requests: read
 jobs:
   verify:
     uses: zaytra-labs/light-spec/.github/workflows/check.yml@COMMIT_SHA
@@ -205,8 +210,14 @@ jobs:
       pull-requests: write
       actions: read
     uses: zaytra-labs/light-spec/.github/workflows/statuses.yml@COMMIT_SHA
+    with:
+      source: ${{ needs.verify.outputs.source }}
 ```
 
 PR jobs validate links, then run `specs check-changes --base <base> --results <directory>` against the tested checkout. The checkout must match HEAD. Static-only jobs reject new or edited verification claims without evidence. The diagnostic `--structure-only` flag is unsuitable for a merge check.
 
-The optional status job reads `light-spec-<attempt>` from the same push run on main. It uses a fresh checkout with installation scripts disabled, limits the staged diff to status lines and maintains one PR from `automation/light-spec-statuses`. It requires permission to create pull requests. The writer never downloads PR code or falls back to an older passing result. Reserve its branch for automation. No external publication happens by default.
+On a push to main, `light-spec test reuse --base <previous-main>` checks the [merge evidence](README.md#reusing-evidence-after-a-merge) using the GitHub CLI and a read token. Keep the caller's `run-name` expression. It records the tested merge SHA even after GitHub removes the PR ref. The command looks up the merged PR, selects the latest attempt of the same workflow and downloads `light-spec-<attempt>` into an isolated directory. It checks the original observations against the merged checkout. Use `--artifact <prefix>` and `--topology <name>` to distinguish matrix jobs. The default topology is `local`.
+
+A match sets the step output `source` to the original `run-id/attempt`. A miss, including an unavailable API, expired artifact, failed run, direct push or changed tree, leaves it empty. Both are successful lookups. Always run the regular tests when the output is empty. The generated workflow and reusable check implement this fallback. Use the same test configuration for both events. For projects that need a separate environment on main, omit the run name and run fresh tests.
+
+Pass `source` to the optional status job. For reused results it independently rechecks the selected PR attempt with `test reuse --record <run-id/attempt>` and stops if the evidence changed. Otherwise it reads the fresh artifact from the current main run. The writer uses a clean checkout with installation scripts disabled and never executes downloaded artifacts. It limits the staged diff to status lines and maintains one PR from `automation/light-spec-statuses` linking the actual test run. Reserve this branch for automation and grant the writer permission to create pull requests.

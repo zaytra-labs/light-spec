@@ -7,6 +7,7 @@ implementation:
   - packages/cli/init.ts
   - scripts/smoke.mjs
   - .github/workflows/check.yml
+  - .github/workflows/ci.yml
   - .github/workflows/statuses.yml
   - packages/core/changes.ts
   - packages/cli/bundle.ts
@@ -67,6 +68,10 @@ Both CI templates must select an installed runner and pass literal command argum
 #### SC-c012 — First commit
 
 With hooks enabled an empty project must allow its initial commit. The first contract activates validation. Its starter example references a real implementation that the test imports. The package smoke test also confirms the standalone Python adapter is present.
+
+#### SC-c013 — Reuse on main
+
+The generated workflow, reusable workflow and repository CI must run tests on pull requests and reuse eligible results on main. A missing or unsuitable artifact triggers fresh tests. The status writer must verify the selected source again and retain its original run link.
 
 ### BR-sync — Deliver public contracts
 

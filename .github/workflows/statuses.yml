@@ -1,6 +1,11 @@
 name: Propose Light Spec statuses
 on:
   workflow_call:
+    inputs:
+      source:
+        type: string
+        description: Checked PR run ID and attempt from the check workflow
+        default: ""
 permissions: {}
 jobs:
   statuses:
@@ -22,17 +27,29 @@ jobs:
         with:
           node-version: 24
       - run: npm ci --ignore-scripts
+      - name: Recheck the selected PR attempt and record its results
+        if: inputs.source != ''
+        env:
+          GH_TOKEN: ${{ github.token }}
+          SOURCE: ${{ inputs.source }}
+        run: ./node_modules/.bin/light-spec test reuse --record "$SOURCE"
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333
+        if: inputs.source == ''
         with:
           name: light-spec-${{ github.run_attempt }}
           path: ${{ runner.temp }}/light-spec-results
       - name: Compute changes on the tested main revision
+        if: inputs.source == ''
         run: |
           cli=./node_modules/.bin/light-spec
           "$cli" specs record-results "$RUNNER_TEMP/light-spec-results"
           "$cli" specs validate --results "$RUNNER_TEMP/light-spec-results"
           git add -u -- specs/canonical
           "$cli" specs check-changes --staged --results "$RUNNER_TEMP/light-spec-results"
+      - name: Allow only changes to status lines
+        run: |
+          set -euo pipefail
+          git add -u -- specs/canonical
           git diff --cached --check
           git diff --cached --unified=0 | awk '
             /^(\+\+\+|---) / {next}
@@ -41,8 +58,10 @@ jobs:
       - name: Maintain one pull request
         env:
           GH_TOKEN: ${{ github.token }}
+          SOURCE: ${{ inputs.source }}
         run: |
           set -euo pipefail
+          source=${SOURCE:-$GITHUB_RUN_ID/$GITHUB_RUN_ATTEMPT}
           branch=automation/light-spec-statuses
           head=$(gh api "repos/$GITHUB_REPOSITORY/git/ref/heads/main" --jq .object.sha)
           if [[ "$head" != "$GITHUB_SHA" ]]; then exit 0; fi
@@ -57,9 +76,9 @@ jobs:
           git switch -c "$branch"
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git commit -m "Update verified specification results" -m "Spec-Results: $GITHUB_RUN_ID/$GITHUB_RUN_ATTEMPT"
+          git commit -m "Update verified specification results" -m "Spec-Results: $source"
           git push --force-with-lease="$ref:$old" origin "HEAD:$ref"
-          body="Results for $head from $GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID/attempts/$GITHUB_RUN_ATTEMPT"
+          body="Results for $head from $GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/${source%/*}/attempts/${source#*/}"
           if [[ -z "$pr" ]]; then
             gh pr create --head "$branch" --base main --title "Update specification results" --body "$body"
           else

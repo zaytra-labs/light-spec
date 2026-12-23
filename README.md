@@ -141,6 +141,8 @@ npx light-spec specs check-changes --base origin/main --results .light-spec/resu
 
 The final command checks the committed change against the tested checkout. Static checks alone cannot approve a new or edited verification claim. The diagnostic `--structure-only` flag skips that protection.
 
+After a merge, [GitHub Actions](protocol/v1/integrations.md#github-actions) can reuse the pull request's passing tests when the Git tree and project inputs match. A squash merge can change the commit ID without changing those files. If the check cannot confirm the exact source run, it runs the tests again.
+
 ## Interfaces
 
 | Command                                                | Output or effect                                      |
@@ -154,6 +156,7 @@ The final command checks the committed change against the tested checkout. Stati
 | `test coverage --static --markdown --uncovered`        | Coverage report with missing links                    |
 | `test check --results .light-spec/results --json`      | Runtime decision with counts and violations           |
 | `test identity --run-id integration`                   | Source identity for external producers                |
+| `test reuse --base <previous-main>`                    | Verify merged PR results in GitHub Actions            |
 | `specs record-results <directory> --dry-run`           | Status proposals with IDs and run identity            |
 
 Use `--root <path>` to target a project, `--json` for data, and `--help` on any command. The CLI returns 0 for successful commands, 1 for failed checks and 2 for invalid project inputs. A report-only command can return 0 with violations. Use `test check` to enforce gates.

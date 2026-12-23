@@ -16,7 +16,7 @@ import {
   surfaceData,
   type Options,
 } from "./project.js";
-import { fingerprintFiles, loadResults, legacyEvidence } from "./results.js";
+import { fingerprintFiles, loadResults, legacyEvidence, type MergedResults } from "./results.js";
 import { validateManaged } from "./bundle.js";
 import { files, json, read } from "./io.js";
 import { documentLanguageIssue } from "../language/index.js";
@@ -28,7 +28,7 @@ export { init } from "./init.js";
 export { identify, loadResults, runCommand, readRuns } from "./results.js";
 export { changes } from "./git.js";
 
-export function validate(options: Options & { results?: string }) {
+export function validate(options: Options & { results?: string | MergedResults }) {
   const config = configuration(options);
   validateManaged(options.root, config);
   if (config.specLanguage === "en" || profileFor(config.profile)?.specLanguage === "en") {
@@ -76,7 +76,7 @@ export function validate(options: Options & { results?: string }) {
 }
 export interface AnalyzeOptions extends Options {
   base?: string;
-  results?: string;
+  results?: string | MergedResults;
   legacyReport?: string;
   topology?: string;
   requireComplete?: boolean;
@@ -195,7 +195,7 @@ export function coverage(options: AnalyzeOptions, graphOverride?: SpecGraph) {
   }
   return { report, proposal, config, graph, confirmed };
 }
-export function check(options: Options & Selection & { results?: string }) {
+export function check(options: Options & Selection & { results?: string | MergedResults }) {
   const { before, after, diff } = changes(options.root, options);
   const config = configuration(options);
   if ((options.staged || options.base) && Object.keys(after.documents).length)

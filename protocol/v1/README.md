@@ -125,7 +125,18 @@ Status absence is represented by null in a proposal. A change with `to: null` re
 
 A `bundle` v1 includes a namespace and relative paths with UTF-8 text and lowercase hexadecimal SHA-256 digests. Include all provider canonical files, managed rules and schemas, plus documents explicitly marked `distribution: public`. Reject references to unpublished files. Rewrite provider wiki paths into `specs/system/` during synchronization. Only a full synchronization installs project-level managed rules and schema. A system-only sync leaves them untouched for drift detection.
 
-Treat external assets as data. Never load a provider module or execute an artifact to validate it. Digests detect corruption and do not authenticate a publisher. Pin the origin and version externally. Limit write access to reviewed sources and a dedicated status branch. Untrusted PR jobs should have read-only permissions. Reuse across commits requires an external check of the actual tested tree, trusted workflow, attempt and time. The standalone CLI requires the original revision for native reports.
+Treat external assets as data. Never load a provider module or execute an artifact to validate it. Digests detect corruption and do not authenticate a publisher. Pin the origin and version externally. Limit write access to reviewed sources and a dedicated status branch. Untrusted PR jobs should have read-only permissions.
+
+### Reusing evidence after a merge
+
+Ordinary readers require the original revision. A CI integration may accept a different target commit only after establishing all of the following independently of the reports.
+
+1. The target is the merge result of exactly one pull request into the expected repository and branch.
+2. The latest run of the trusted pull request workflow for that head and pull request succeeded before the merge. Select its final attempt and artifact. Never search backwards for a passing run.
+3. The tested merge commit includes that pull request head as its second parent. Its complete Git tree equals the target tree. The target checkout is clean.
+4. All original parts match the tested revision, tree, repository, run ID and attempt. The target fingerprint and expected topology match. The complete observations still pass the target's coverage and change checks.
+
+Keep the original report identity and record the target separately. An unavailable or invalid match requires fresh evidence before verification. A matching fingerprint alone cannot authorize reuse. See the [GitHub Actions integration](integrations.md#github-actions).
 
 ## 7. Conformance
 

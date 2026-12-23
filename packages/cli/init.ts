@@ -54,9 +54,17 @@ function template(options: CommandOptions) {
   if (argv.includes("${{"))
     fail("COMMAND", "GitHub expressions are not allowed in generated commands");
   return `name: Light Spec
-on: [pull_request, push]
+run-name: >-
+  \${{ github.event_name == 'pull_request' && format('PR #{0} @ {1}',
+  github.event.pull_request.number, github.sha) || github.ref_name }}
+on:
+  pull_request:
+  push:
+    branches: [main]
 permissions:
   contents: read
+  actions: read
+  pull-requests: read
 jobs:
   contracts:
     runs-on: ubuntu-latest
@@ -70,12 +78,23 @@ jobs:
           node-version: 24
       - run: npm ci
       - run: ./node_modules/.bin/light-spec specs validate
+      - name: Check the merged pull request results
+        id: reuse
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+        env:
+          GH_TOKEN: \${{ github.token }}
+          BASE: \${{ github.event.before }}
+        run: |
+          args=()
+          if [[ -n "$BASE" && ! "$BASE" =~ ^0+$ ]]; then args+=(--base "$BASE"); fi
+          ./node_modules/.bin/light-spec test reuse "\${args[@]}"
       - name: Run tests
+        if: steps.reuse.outputs.source == ''
         env:
           LIGHT_SPEC_RUNNER: ${JSON.stringify(runner)}
           LIGHT_SPEC_COMMAND: ${JSON.stringify(argv)}
         run: ./node_modules/.bin/light-spec test run --runner "$LIGHT_SPEC_RUNNER" --test-command "$LIGHT_SPEC_COMMAND"
-      - if: success() || failure()
+      - if: "!cancelled() && steps.reuse.outputs.source == ''"
         env:
           BASE: \${{ github.event.pull_request.base.sha || github.event.before }}
         run: |
@@ -85,6 +104,13 @@ jobs:
           if [[ -n "$BASE" && ! "$BASE" =~ ^0+$ ]]; then args+=(--base "$BASE"); fi
           "$cli" test check --require-complete "\${args[@]}"
           "$cli" specs check-changes "\${args[@]}"
+      - if: github.event_name == 'pull_request'
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: light-spec-\${{ github.run_attempt }}
+          path: .light-spec/results/
+          include-hidden-files: true
+          if-no-files-found: error
 `;
 }
 export function init(

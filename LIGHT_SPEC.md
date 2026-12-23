@@ -234,6 +234,8 @@ Set `verified` only when all of these are true.
 
 Write the evidence in the description of the change: the command, the revision or build it ran on, and the number of passed, failed and skipped tests. A link to the automated build is best.
 
+After a merge, you may reuse a complete passing run from the merged pull request even when the commit ID changes. Check that the tested Git tree is identical to the merged tree and that all other test inputs match. Confirm the repository, pull request, workflow and latest attempt from the CI service. The run must have finished before the merge. Keep the original run link and tested revision. If you cannot establish that match, run the tests on the merged code before claiming verification.
+
 If you may not run the tests, or cannot, leave the status absent and say so. That is a correct result. Never edit test output, weaken an assertion or skip a test to obtain a status.
 
 Without tooling the status relies on the honesty of its author and on review. Treat it as a claim whose evidence can be checked.

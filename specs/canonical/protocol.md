@@ -36,3 +36,7 @@ Two implementations given the same input paths, canonical text and optional mani
 #### SC-v005 — Source-bound test catalogs
 
 A catalog exchanged with a filesystem project must bind each declared test path to an exact source digest. Exporting and reading a catalog preserves the declarations and hashes.
+
+#### SC-v006 — Merge provenance
+
+A different revision may reuse results only for an unambiguous merge with the same Git tree, trusted workflow, matching pull request head and latest successful attempt completed before merge. A newer unusable run must prevent selection of any older run.

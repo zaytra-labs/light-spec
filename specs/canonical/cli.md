@@ -4,6 +4,7 @@ type: contract
 title: CLI and examples
 implementation:
   - packages/cli/index.ts
+  - packages/cli/github.ts
   - packages/cli/commands.ts
   - packages/cli/project.ts
   - packages/cli/profiles.ts
@@ -73,3 +74,7 @@ An external test producer must supply exactly one native report matching the wra
 #### SC-x011 — Changed test sources
 
 A file-based catalog must stop contributing to coverage if a bound source changes or goes missing. Optional source globs also catch added tests. Regenerating the catalog restores valid links.
+
+#### SC-x013 — Merged evidence
+
+The GitHub adapter may reuse a complete passing report from the latest successful attempt before merge for the same tree and project inputs. It must check coverage and changes on the target, preserve the original identity and reject partial, stale or mismatched evidence. Ordinary report readers remain bound to the exact revision.
