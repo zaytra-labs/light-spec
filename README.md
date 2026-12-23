@@ -4,6 +4,19 @@
 
 Suppose free shipping starts at 50 units. A pull request raises the threshold to 500. Even with an 80% project coverage target, the shipping contract can keep `verified` only after a fresh, complete run passes all of its own scenarios. The reviewer still needs to check that the tests assert the new boundary.
 
+## Start here
+
+**[LIGHT_SPEC.md](LIGHT_SPEC.md) is the main document.** It explains the whole method: principles, file layout, document format, links to tests, statuses, daily workflow, adoption and review. It does not depend on a language, framework or tool, and following it requires no installation.
+
+To introduce Light Spec in any repository, copy that file to `specs/LIGHT_SPEC.md` and give your coding agent this task:
+
+```text
+Read specs/LIGHT_SPEC.md and introduce Light Spec in this repository by following
+"Adopt Light Spec". Do not change behavior. Start with <area> and report open questions.
+```
+
+The rest of this page describes the optional command line tool, which automates the checks.
+
 ## When to use it
 
 - Use ordinary test tags when you only need to select a subset of tests.
@@ -12,10 +25,11 @@ Suppose free shipping starts at 50 units. A pull request raises the threshold to
 
 ## Choose an integration
 
-Reading and writing the [protocol](protocol/v1/README.md) requires no installation. A tool written in any language can implement the [JSON formats](schemas/v1/) and replay the [conformance vectors](conformance/v1/). The reference CLI requires Node.js 22.14 or newer. You can run it only in CI and keep it out of the application.
+You can follow the [method](LIGHT_SPEC.md) by hand. To automate it, use the reference CLI or your own tool. A tool written in any language can implement the [protocol](protocol/v1/README.md) with its [JSON formats](schemas/v1/) and replay the [conformance vectors](conformance/v1/). The reference CLI requires Node.js 22.14 or newer. You can run it only in CI and keep it out of the application.
 
 | Project                    | Discover declarations                                                                    | Collect results                                     |
 | -------------------------- | ---------------------------------------------------------------------------------------- | --------------------------------------------------- |
+| Any project, no tooling    | Search for scenario IDs in the tests                                                     | Read the test output and record evidence for review |
 | JavaScript or TypeScript   | Built-in source scanner                                                                  | Node, Jest, Vitest or Playwright reporter           |
 | Python unittest            | [Standard library adapter](adapters/python/light_spec_unittest.py) for direct test cases | The same adapter with `test run --runner external`  |
 | Other languages or runners | Generate a catalog with source digests                                                   | Produce a v1 run report from the actual test runner |
@@ -148,6 +162,7 @@ The language check is optional for consumers. For English specification validati
 
 ## Protocol and integrations
 
+- [Light Spec](LIGHT_SPEC.md) is the method for people and agents.
 - [Protocol v1](protocol/v1/README.md) defines composition, Git snapshots, evidence, coverage and transitions.
 - [CLI and runners](protocol/v1/integrations.md) covers Node, Jest, Vitest, Playwright, sharding, GitHub Actions and external producers.
 - [Compatibility](protocol/v1/compatibility.md) explains the Zaytra profile and legacy input boundaries.

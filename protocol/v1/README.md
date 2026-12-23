@@ -1,6 +1,6 @@
 # Light Spec protocol v1
 
-A Light Spec project joins a graph of requirements, a catalog of declarations and a set of test observations. Each has a separate source of truth. This document defines the interchange and decisions for the standard profile. The package version advances independently.
+A Light Spec project joins a graph of requirements, a catalog of declarations and a set of test observations. Each has a separate source of truth. This document defines the interchange and decisions for the standard profile. It is written for authors of tools. [LIGHT_SPEC.md](../../LIGHT_SPEC.md) is the main document and explains the method to people and agents who write specifications. The package version advances independently.
 
 Implementations can operate on JSON without loading application code. The published package includes `schemas/v1/*.schema.json` (JSON Schema 2020-12) and `conformance/v1/vectors.json`. Schema validation checks shape. The semantic checks below are also required. A reader must reject unsupported major versions before writing. Implementations should preserve ID order in source, sort source paths by Unicode code unit and never rely on directory enumeration order.
 
@@ -32,9 +32,23 @@ When an order reaches 50 units, its shipping charge is zero.
 
 IDs are stable across renames. A short ID has exactly four characters from `[a-z0-9]`. Rule and scenario IDs have the prefixes `BR-` and `SC-`. Each namespace has independent unique document, rule and scenario IDs. Invalid or duplicate IDs stop graph construction. A feature requires a service and parent. Implementations must reject repeated values within a frontmatter list, including repeated included IDs. Implementations must check the existence of project implementation paths, which can refer to files or directories.
 
-After frontmatter a document with requirements has exactly one `## Requirements` section. Its only headings are `### BR-xxxx — Title` and `#### SC-xxxx — Title`. An ASCII hyphen separator is also valid. A rule has a nonempty normative statement followed by at least one scenario. The heading markers and identifiers are fixed. Titles and prose can use any language. The parser does not require an English verb. A scenario has a nonempty prose description. Machine steps such as `- GIVEN` and uppercase normative keywords in prose are invalid. A document can be frontmatter-only when composing includes, grouping as a service, library or index, or retiring a contract. Keep rationale in `specs/docs/`.
+After frontmatter a document with requirements has exactly one `## Requirements` section. Its only headings are `### BR-xxxx — Title` and `#### SC-xxxx — Title`. An ASCII hyphen separator is also valid. A rule has a nonempty normative statement followed by at least one scenario. The heading markers and identifiers are fixed. Titles and prose can use any language. The parser does not require an English verb. A scenario has a nonempty prose description. Machine steps such as `- GIVEN` and uppercase normative keywords in prose are invalid. The rejected keywords are `MUST`, `SHALL`, `SHOULD` and `MAY` as whole words outside inline code. The rejected steps are lines in a scenario that start with `GIVEN`, `WHEN`, `THEN`, `AND` or `BUT`, optionally after a list marker or in bold. A document can be frontmatter-only when composing includes, grouping as a service, library or index, or retiring a contract. Keep rationale in `specs/docs/`.
 
 `document` and `graph` carry parsed data. Line numbers start at 1. The source path is project-relative with forward slashes. Reject empty, absolute, traversal and backslash paths. IDs in owned text are unqualified. A graph node key in the system layer is `namespace:id`. The namespace must be a lowercase slug starting with a letter. A project may use the same short ID as its provider.
+
+### Types
+
+The type tells a reader what the document is for. It affects validation in two ways only. A `feature` needs `service` and `parent`. The types `library`, `service` and `index` may have neither requirements nor includes.
+
+| Type       | Purpose                                           |
+| ---------- | ------------------------------------------------- |
+| `contract` | Behavior that callers or users rely on            |
+| `feature`  | One capability of a larger component              |
+| `rule`     | A single business rule or policy                  |
+| `shared`   | Rules written to be included by several documents |
+| `library`  | A group of documents that are included together   |
+| `service`  | The entry document of a component                 |
+| `index`    | A navigation page                                 |
 
 ### Composition
 
@@ -116,3 +130,51 @@ Treat external assets as data. Never load a provider module or execute an artifa
 ## 7. Conformance
 
 A conforming reader must validate the JSON envelope, enforce the semantic checks applicable to the selected capabilities, and pass the published vectors. Use `documents` to verify parsing and stable error codes, `transitions` to verify lifecycle decisions and `reports` to verify grouping. For end-to-end examples see `conformance/v1/coverage.json`. Parse `source` at `path` and use the provided `config`, `catalog`, `surfaces` and `ui`. For each case independently, replace only the fields listed in `override` on the first observation of `run.tests`. Compare the completeness and gate decision, counts covered in the order scenarios, operations, UI, the proposed status or null, and sorted violation codes with duplicates. These fixtures use a synthetic identity to test decisions without a Git checkout. An independent UI gate can fail while all owned canonical scenarios pass. The reference test suite includes Git, adapters, packaging and end-to-end checks beyond the portable vectors. The optional Zaytra compatibility profile is documented in `compatibility.md`.
+
+## 8. Diagnostics
+
+Conformance vectors refer to problems by these codes. A conforming reader reports the same code for the same problem. The message is free text.
+
+| Code                     | Problem                                                                             |
+| ------------------------ | ----------------------------------------------------------------------------------- |
+| `FRONTMATTER`            | The YAML header is missing, malformed, has duplicate keys or is not a mapping       |
+| `INVALID_DATA`           | A value or field does not match its schema                                          |
+| `INVALID_PATH`           | A path is absolute, leaves the project or contains a backslash                      |
+| `DUPLICATE_FIELD`        | A header list repeats a value                                                       |
+| `SECTION`                | Text appears before `## Requirements`                                               |
+| `RULE_HEADING`           | The requirements section does not start with a valid rule heading                   |
+| `HEADING`                | Another heading appears inside a rule or scenario                                   |
+| `NO_RULE`                | A document that needs requirements or includes has neither, or the section is empty |
+| `EMPTY_RULE`             | A rule has no statement                                                             |
+| `NO_SCENARIO`            | A rule has no scenario                                                              |
+| `EMPTY_SCENARIO`         | A scenario has no description                                                       |
+| `GHERKIN`                | A scenario uses machine steps                                                       |
+| `KEYWORD`                | Prose uses an uppercase normative keyword                                           |
+| `DUPLICATE_ID`           | Two documents, rules or scenarios of a layer share an ID                            |
+| `UNKNOWN_SPEC`           | A referenced document ID does not exist                                             |
+| `INCLUDE_MISMATCH`       | The ID and the link of an include name different documents                          |
+| `CYCLE`                  | A document includes itself, directly or through others                              |
+| `NAMESPACE`              | The provider namespace is not a valid slug or differs from the configured one       |
+| `LAYER`                  | A provider document links to the project                                            |
+| `BROKEN_LINK`            | A wiki link has no target file                                                      |
+| `MISSING_IMPLEMENTATION` | An implementation path does not exist                                               |
+| `UNCHANGED_SPEC`         | An implementation changed without a specification edit or a valid reason            |
+| `DELETED_SPEC`           | An active document was deleted together with its implementation                     |
+| `STALE_VERIFICATION`     | A verified document changed without fresh complete results                          |
+| `UNCONFIRMED_STATUS`     | A new status has no matching evidence                                               |
+| `UNLINKED_VERIFIED`      | A verified document has a scenario without an active test                           |
+| `UNVERIFIED_SCENARIO`    | A scenario of a verified document did not pass in the supplied run                  |
+| `DANGLING_SCENARIO`      | A test names a scenario that is unknown or belongs to a retired document            |
+| `AMBIGUOUS_TEST`         | A result matches several declarations                                               |
+| `UNLINKED_RESULT`        | A result claims a scenario or UI ID and matches no active declaration               |
+| `RESULT_MISMATCH`        | A result claims targets that its declaration does not name                          |
+| `RUNTIME_FAILURE`        | A test failed, timed out or was interrupted                                         |
+| `INCOMPLETE_RUN`         | A complete run was required and an execution is missing                             |
+| `THRESHOLD`              | A metric is below its configured minimum                                            |
+| `EMPTY_METRIC`           | A configured metric has nothing to measure                                          |
+| `DUPLICATE_PART`         | A run contains the same part twice                                                  |
+| `UNEXPECTED_PART`        | A run contains a part that is not required                                          |
+| `MISSING_PART`           | A required part is absent                                                           |
+| `MIXED_RUNS`             | Parts have different identities                                                     |
+
+The reference CLI has further codes for its own configuration, files, bundles and commands. They are not part of the protocol.

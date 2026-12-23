@@ -44,6 +44,7 @@ try {
     "dist/core/index.d.ts",
     "adapters/python/light_spec_unittest.py",
     "schemas/v1/run.schema.json",
+    "LIGHT_SPEC.md",
     "protocol/v1/README.md",
     "conformance/v1/vectors.json",
     "conformance/v1/coverage.json",
@@ -55,7 +56,7 @@ try {
   for (const path of names) {
     assert.match(
       path,
-      /^(?:dist\/|adapters\/python\/light_spec_unittest\.py$|schemas\/v1\/|protocol\/v1\/|conformance\/v1\/|package\.json$|(?:LICENSE|NOTICE|README\.md|CHANGELOG\.md|SECURITY\.md)$)/,
+      /^(?:dist\/|adapters\/python\/light_spec_unittest\.py$|schemas\/v1\/|protocol\/v1\/|conformance\/v1\/|package\.json$|(?:LICENSE|NOTICE|LIGHT_SPEC\.md|README\.md|CHANGELOG\.md|SECURITY\.md)$)/,
     );
     assert.doesNotMatch(path, /node_modules|\.env|\.log$|\.tgz$/);
   }

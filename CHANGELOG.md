@@ -4,6 +4,7 @@
 
 Initial release candidate for the Light Spec v1 protocol.
 
+- Describe the whole method in `LIGHT_SPEC.md`, a self-contained document that people and agents can follow in any repository without installing anything.
 - Compose Markdown specifications and validate implementation changes in Git.
 - Link active test declarations to scenarios, public operations and browser requirements.
 - Collect Node, Jest, Vitest, Playwright and Python unittest observations. Accept external reports and configurable CI commands.

@@ -44,6 +44,7 @@
     "schemas/v1",
     "protocol/v1",
     "conformance/v1",
+    "LIGHT_SPEC.md",
     "NOTICE",
     "CHANGELOG.md",
     "SECURITY.md"
