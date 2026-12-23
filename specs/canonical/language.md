@@ -7,7 +7,7 @@ implementation:
   - .language-allowlist
   - .github/workflows/ci.yml
   - .github/workflows/pr-language.yml
-  - packages/cli/language.js
+  - packages/language/index.js
   - scripts/check-language.mjs
 status: verified
 ---
@@ -20,7 +20,7 @@ The repository language check must identify non-Latin letters in tracked paths, 
 
 #### SC-l001 — File types and encodings
 
-A tracked file has a non-Latin name or content, a symbolic link has a non-Latin target, or a text file uses an unsupported encoding. The check reports each violation. Known binary assets and untracked files do not contribute.
+A tracked file has a non-Latin name or content, a symbolic link has a non-Latin target, or a text file uses an unsupported encoding. The check reports each violation. Known binary assets including AVIF, MP4, WebM and WebAssembly and untracked files do not contribute. The optional module is also available on its own.
 
 #### SC-l002 — Escaped letters
 

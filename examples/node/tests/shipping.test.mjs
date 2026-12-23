@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 
-const shipping = (total) => (total >= 50 ? 0 : 5);
+import { shipping } from "../src/shipping.mjs";
 
 test("SC-free shipping is free at the threshold", () => {
   assert.equal(shipping(50), 0);

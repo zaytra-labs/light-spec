@@ -18,8 +18,8 @@ import {
 import { fingerprintFiles, loadResults, legacyEvidence } from "./results.js";
 import { validateManaged } from "./bundle.js";
 import { files, json, read } from "./io.js";
-import { documentLanguageIssue } from "./language.js";
-export { checkLanguage } from "./language.js";
+import { documentLanguageIssue } from "../language/index.js";
+export { checkLanguage } from "../language/index.js";
 
 export { configuration, inventory, projectGraph, scanProject, validateLinks } from "./project.js";
 export { createBundle, planSync, sync, validateManaged } from "./bundle.js";

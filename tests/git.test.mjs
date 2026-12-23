@@ -1,9 +1,12 @@
 import test from "node:test";
 import assert from "node:assert/strict";
+import { symlinkSync } from "node:fs";
+import { resolve } from "node:path";
+import { execFileSync } from "node:child_process";
 import { check, init } from "../dist/cli/index.js";
 import { checkChanges, reasons } from "../dist/core/index.js";
 import { fixture } from "./fixture.mjs";
-const path = "tests/shipping.test.mjs";
+const path = "src/shipping.mjs";
 const spec = "specs/canonical/shipping.md";
 
 test("SC-c001 init is repeatable and preserves existing hooks and ignore entries", (t) => {
@@ -106,4 +109,25 @@ test("SC-c005 projects nested inside Git use relative paths and never activate p
   assert.deepEqual(check({ root: file("sub"), staged: true }).changed, [path]);
   assert.equal(check({ root: file("sub"), staged: true }).passed, false);
   assert.equal(check({ root }).passed, true);
+});
+
+test("SC-c012 generated hooks allow setup and reject invalid contracts from the first edit", (t) => {
+  const { root, put, get, git, file, start } = fixture(t);
+  start();
+  init(root, { hooks: true });
+  put("node_modules/.bin/placeholder", "");
+  symlinkSync(resolve("dist/cli/main.js"), file("node_modules/.bin/light-spec"));
+  const env = { ...process.env };
+  delete env.LIGHT_SPEC_RESULTS;
+  const commit = () =>
+    execFileSync("git", ["commit", "-m", "Setup"], { cwd: root, env, stdio: "pipe" });
+  git("add", ".");
+  commit();
+  init(root, { example: true });
+  assert.match(get(spec), /  - src\/shipping\.mjs/);
+  assert.match(get("tests/shipping.test.mjs"), /from "\.\.\/src\/shipping\.mjs"/);
+  assert.match(get(path), /export const shipping/);
+  put(spec, get(spec).replace("#### SC-free", "#### invalid"));
+  git("add", ".");
+  assert.throws(commit, (error) => error.stderr.toString().includes("HEADING"));
 });

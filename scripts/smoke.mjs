@@ -105,6 +105,9 @@ recordExecution({annotations: []}, {operation: "Query.shipping",status: "ok"});
     "--noEmit",
     "check-types.mts",
   ]);
+  check("init", "--hooks");
+  git("add", ".");
+  git("commit", "-m", "Set up hooks before writing the first contract");
   const initArgs = ["init", "--example", "--hooks", "--ci"];
   const preview = check(...initArgs, "--dry-run");
   assert.deepEqual(check(...initArgs), preview);

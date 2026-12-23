@@ -84,7 +84,7 @@ test("SC-t007 accepts a portable catalog and checks a new public operation relat
   const { root, put, start, git } = fixture(t);
   start();
   put("light-spec.yml", "protocol: 1\nsurfaces: api.json\ntests:\n  catalog: catalog.json\n");
-  put("specs/canonical/order.md", example.replace("tests/shipping.test.mjs", "src/order.py"));
+  put("specs/canonical/order.md", example.replace("src/shipping.mjs", "src/order.py"));
   put("src/order.py", "def order(): return 42\n");
   put(
     "catalog.json",

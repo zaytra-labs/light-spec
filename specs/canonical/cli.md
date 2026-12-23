@@ -22,7 +22,7 @@ The project examples must demonstrate standalone, external and provider-based ad
 
 #### SC-x001 — Standalone and API
 
-Both examples pass their own static policy. The API example can generate a disabled Playwright test and consume a Python unittest report.
+Both examples pass their own static policy. The API example can generate a disabled Playwright test and consume a Python unittest report. The Node example imports the implementation named by the contract from a separate source file.
 
 #### SC-x002 — Provider bundle
 
@@ -38,7 +38,7 @@ Two reports have identical totals but different tests for a scenario. The compar
 
 #### SC-x007 — Language command
 
-A CLI user can check a selected Git project using the same rules as the standalone repository script and inspect the JSON decision.
+A CLI user can check a selected Git project using the same optional language module as the standalone repository script and inspect the JSON decision.
 
 ### BR-file — Associate observations with the tested input
 

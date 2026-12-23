@@ -25,6 +25,10 @@ A malformed header, missing requirement, missing scenario or step list produces 
 
 A legacy feature without a parent is accepted only in the compatibility profile.
 
+#### SC-g007 — Language-neutral prose
+
+A contract using the standard identifiers and headings must accept non-English titles, rules and descriptions with no English modal verb. An empty rule remains invalid.
+
 ### BR-incl — Compose layers
 
 Composition must preserve the identity of each requirement and its source.

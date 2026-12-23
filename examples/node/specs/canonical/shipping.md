@@ -3,7 +3,7 @@ id: demo
 type: contract
 title: Shipping threshold
 implementation:
-  - tests/shipping.test.mjs
+  - src/shipping.mjs
 ---
 
 ## Requirements

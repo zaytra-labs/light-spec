@@ -16,5 +16,5 @@
     "outDir": "dist",
     "types": ["node"]
   },
-  "include": ["packages/**/*.ts", "packages/cli/language.js"]
+  "include": ["packages/**/*.ts", "packages/language/index.js"]
 }

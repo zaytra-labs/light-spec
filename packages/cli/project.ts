@@ -67,7 +67,7 @@ export function projectGraph(
   const compat = config.profile === "zaytra-compat";
   const namespace = config.system?.namespace ?? (compat ? "zaytra" : "system");
   if (!Object.keys(docs).some((p) => p.startsWith("specs/canonical/")))
-    fail("EMPTY_PROJECT", "No project specs in specs/canonical. Run light-spec init.");
+    fail("EMPTY_PROJECT", "Add a contract in specs/canonical/ or run light-spec init --example.");
   const paths = new Set<string>();
   for (const file of source) {
     paths.add(file);

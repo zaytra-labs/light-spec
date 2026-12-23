@@ -28,7 +28,7 @@ Save a file such as `specs/canonical/shipping.md`.
 id: demo
 type: contract
 title: Shipping threshold
-implementation: [src/shipping.js]
+implementation: [src/shipping.mjs]
 ---
 
 ## Requirements
@@ -42,12 +42,18 @@ Orders of at least 50 units must ship free.
 When an order reaches 50 units, its shipping charge is zero.
 ```
 
-Reference the scenario ID in a real test. The implementation path must exist.
+The starter places the implementation in `src/shipping.mjs`.
+
+```js
+export const shipping = (total) => (total >= 50 ? 0 : 5);
+```
+
+Reference the scenario ID in `tests/shipping.test.mjs`.
 
 ```js
 import test from "node:test";
 import assert from "node:assert/strict";
-import { shipping } from "../src/shipping.js";
+import { shipping } from "../src/shipping.mjs";
 
 test("SC-free shipping is free at the threshold", () => {
   assert.equal(shipping(50), 0);

@@ -20,7 +20,7 @@ id: demo
 type: contract
 title: Shipping threshold
 implementation:
-  - tests/shipping.test.mjs
+  - src/shipping.mjs
 ---
 
 ## Requirements
@@ -33,10 +33,11 @@ Orders of at least 50 units must ship free.
 
 When an order reaches 50 units, its shipping charge is zero.
 `;
+export const exampleImplementation = `export const shipping = (total) => (total >= 50 ? 0 : 5);
+`;
 export const exampleTest = `import test from "node:test";
 import assert from "node:assert/strict";
-
-const shipping = total => total >= 50 ? 0 : 5;
+import { shipping } from "../src/shipping.mjs";
 
 test("SC-free shipping is free at the threshold", () => {
   assert.equal(shipping(50), 0);
@@ -107,6 +108,7 @@ export function init(
   ]);
   if (options.example) {
     planned.set("specs/canonical/shipping.md", example);
+    planned.set("src/shipping.mjs", exampleImplementation);
     planned.set("tests/shipping.test.mjs", exampleTest);
   }
   if (!options.ci && (options.runner !== undefined || options.testCommand !== undefined))
@@ -138,7 +140,13 @@ export function init(
     const old = resolve(root, git(root, ["rev-parse", "--git-path", "hooks"]).trim());
     if (!path && existsSync(old) && readdirSync(old).some((f) => !f.endsWith(".sample")))
       fail("HOOK_CONFLICT", "Existing Git hooks. Integrate the checks manually.");
-    planned.set(".githooks/pre-commit", hook + '"$bin" specs validate\n');
+    planned.set(
+      ".githooks/pre-commit",
+      hook +
+        `docs=$(git ls-files --cached --others --exclude-standard -- 'specs/canonical/*.md')
+if [ -n "$docs" ]; then "$bin" specs validate; fi
+`,
+    );
     planned.set(
       ".githooks/commit-msg",
       hook +

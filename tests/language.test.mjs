@@ -26,7 +26,8 @@ test("SC-l001 checks Git paths, symlink targets, UTF encodings and binary extens
   symlinkSync("destination-" + greek, file("link"));
   put("raw.txt", Buffer.from([0xca, 0xe8, 0xe5, 0xe2]));
   put("binary.dat", Buffer.from([0x00, 0x01]));
-  put("asset.PNG", Buffer.from([0, 255]));
+  for (const ext of ["PNG", "avif", "MP4", "wasm", "webm"])
+    put("asset." + ext, Buffer.from([0, 255]));
   const bom = Buffer.from([255, 254]);
   const utf16 = (text) => Buffer.concat([bom, Buffer.from(text, "utf16le")]);
   put("little.txt", utf16(greek));

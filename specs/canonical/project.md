@@ -5,6 +5,7 @@ title: Project integration
 implementation:
   - packages/cli/git.ts
   - packages/cli/init.ts
+  - scripts/smoke.mjs
   - .github/workflows/check.yml
   - packages/core/changes.ts
   - packages/cli/bundle.ts
@@ -61,6 +62,10 @@ The generated and supplied CI workflows must check claims with current test evid
 #### SC-c011 — Test commands in CI
 
 Both CI templates must select an installed runner and pass literal command arguments without interpolating user-controlled text as shell commands or workflow expressions. Invalid arguments fail before any files are written.
+
+#### SC-c012 — First commit
+
+With hooks enabled an empty project must allow its initial commit. The first contract activates validation. Its starter example references a real implementation that the test imports.
 
 ### BR-sync — Deliver public contracts
 

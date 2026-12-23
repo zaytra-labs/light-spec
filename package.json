@@ -28,6 +28,7 @@
   "exports": {
     ".": "./dist/core/index.js",
     "./cli": "./dist/cli/index.js",
+    "./language": "./dist/language/index.js",
     "./typescript": "./dist/adapter-typescript/index.js",
     "./reporters/*": "./dist/reporters/*.js",
     "./schemas/v1/*": "./schemas/v1/*",

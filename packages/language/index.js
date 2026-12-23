@@ -10,15 +10,19 @@ const scriptLetter = /[^\P{L}\p{Script=Latin}\p{Script=Common}\p{Script=Inherite
 const unicodeEscape =
   /\\u\{([a-f\d]{1,6})\}|\\u([dD][89aAbB][a-f\d]{2})\\u([dD][c-fC-F][a-f\d]{2})|\\u([a-f\d]{4})/gi;
 const binaryExtensions = new Set([
+  ".avif",
   ".eot",
   ".gif",
   ".ico",
   ".jpeg",
   ".jpg",
+  ".mp4",
   ".otf",
   ".pdf",
   ".png",
   ".ttf",
+  ".wasm",
+  ".webm",
   ".webp",
   ".woff",
   ".woff2",

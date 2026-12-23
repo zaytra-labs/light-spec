@@ -104,11 +104,7 @@ export function parseSpec(path: string, content: string, options: GraphOptions =
     if (!current) fail("RULE_HEADING", location + "expected ### BR-xxxx — Title");
     const sc = /^#### (SC-[a-z0-9]{4})\s+[—-]\s+(\S.*)$/.exec(line);
     if (sc) {
-      if (
-        !current.scenarios.length &&
-        !options.compatibility &&
-        !/\bmust\b/.test(block.slice(1).join("\n"))
-      )
+      if (!current.scenarios.length && !options.compatibility && !block.slice(1).join("\n").trim())
         fail("EMPTY_RULE", location + current.id + " needs a normative statement");
       finishScenario();
       current.scenarios.push({ id: sc[1]!, title: sc[2]!.trim(), line: number });

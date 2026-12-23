@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-import { checkLanguage } from "../packages/cli/language.js";
+import { checkLanguage } from "../packages/language/index.js";
 
 const args = process.argv.slice(2);
 if (args.length && (args.length !== 2 || args[0] !== "--messages" || !args[1])) {

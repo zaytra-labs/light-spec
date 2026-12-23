@@ -36,15 +36,15 @@ test("SC-g002 rejects invalid prose, unknown fields, bad IDs and requirements wi
     [example.replace("id: demo", "id: demo\nid: test"), "FRONTMATTER"],
     [example.replace("type: contract", "type: feature"), "INVALID_DATA"],
     [example.replace("must ship", "MUST ship"), "KEYWORD"],
-    [example.replace("must ship", "can ship"), "EMPTY_RULE"],
+    [example.replace("Orders of at least 50 units must ship free.", " "), "EMPTY_RULE"],
     [example.replace("When an order", "- GIVEN an order"), "GHERKIN"],
     [example.replace("## Requirements", "## Summary"), "SECTION"],
     [example.split("####")[0], "NO_SCENARIO"],
     [example.split("When an order")[0], "EMPTY_SCENARIO"],
     [example.replace("SC-free", "SC-broken"), "HEADING"],
-    [example.replace("tests/shipping.test.mjs", "../outside"), "INVALID_DATA"],
-    [example.replace("tests/shipping.test.mjs", "tests/../../outside"), "INVALID_DATA"],
-    [example.replace("tests/shipping.test.mjs", "tests/a\n  - tests/a"), "DUPLICATE_FIELD"],
+    [example.replace("src/shipping.mjs", "../outside"), "INVALID_DATA"],
+    [example.replace("src/shipping.mjs", "tests/../../outside"), "INVALID_DATA"],
+    [example.replace("src/shipping.mjs", "tests/a\n  - tests/a"), "DUPLICATE_FIELD"],
   ])
     assert.throws(() => parseSpec(path, text), raises(code), text);
 });
@@ -103,7 +103,7 @@ test("SC-g004 detects cycles, missing links, duplicate identifiers and incorrect
     () =>
       buildGraph(
         { [path]: example.replace("zero.", "[[specs/docs/missing]].") },
-        { files: new Set(["tests/shipping.test.mjs"]) },
+        { files: new Set(["src/shipping.mjs"]) },
       ),
     raises("BROKEN_LINK"),
   );
@@ -120,4 +120,19 @@ test("SC-g006 keeps legacy exceptions opt-in", () => {
   const legacy = example.replace("type: contract", "type: feature\nservice: orders");
   assert.throws(() => parseSpec(path, legacy));
   assert.equal(parseSpec(path, legacy, { compatibility: true }).key, "demo");
+});
+
+test("SC-g007 the standard grammar accepts local rule and scenario text without English verbs", () => {
+  const title = String.fromCodePoint(0x9001, 0x6599);
+  const statement = String.fromCodePoint(0x9001, 0x6599, 0x306f, 0x7121, 0x6599, 0x3002);
+  const local = example
+    .replace("Shipping threshold", title)
+    .replace("Free shipping", title)
+    .replace("Exact threshold", title)
+    .replace(/^Orders .+$/m, statement)
+    .replace(/^When .+$/m, statement);
+  const doc = parseSpec(path, local);
+  assert.equal(doc.rules[0].title, title);
+  assert.match(doc.rules[0].text, new RegExp(statement));
+  assert.equal(doc.rules[0].scenarios[0].title, title);
 });
