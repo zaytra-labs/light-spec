@@ -105,12 +105,29 @@ test("SC-v002 validates portable payloads against every published JSON Schema", 
   };
   assert.equal(readdirSync("schemas/v1").length, Object.keys(contracts).length);
   const ajv = new Ajv({ strict: false, allErrors: true });
+  const ids = new Set();
   for (const key of Object.keys(contracts)) {
     const schema = JSON.parse(readFileSync("schemas/v1/" + key + ".schema.json", "utf8"));
+    assert.equal(
+      new URL(schema.$id).pathname.endsWith("/schemas/v1/" + key + ".schema.json"),
+      true,
+    );
+    assert.ok(!ids.has(schema.$id));
+    ids.add(schema.$id);
     const validate = ajv.compile(schema);
     const payload = JSON.parse(JSON.stringify(data[key]));
     assert.equal(validate(payload), true, key + JSON.stringify(validate.errors));
     assert.equal(contracts[key].safeParse(payload).success, true, key);
     if ("version" in payload) assert.equal(validate({ ...payload, version: 10 }), false, key);
+  }
+  for (const file of [
+    "specs/schema/spec.schema.json",
+    "examples/node/specs/schema/spec.schema.json",
+  ]) {
+    const ref = JSON.parse(readFileSync(file, "utf8"));
+    assert.ok(ids.has(new URL(ref.$ref, ref.$id).href));
+    const validate = ajv.compile(ref);
+    assert.equal(validate(data.frontmatter), true);
+    assert.equal(validate({ ...data.frontmatter, id: "bad" }), false);
   }
 });

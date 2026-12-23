@@ -4,6 +4,8 @@ A Light Spec project joins a graph of requirements, a catalog of declarations an
 
 Implementations can operate on JSON without loading application code. The published package includes `schemas/v1/*.schema.json` (JSON Schema 2020-12) and `conformance/v1/vectors.json`. Schema validation checks shape. The semantic checks below are also required. A reader must reject unsupported major versions before writing. Implementations should preserve ID order in source, sort source paths by Unicode code unit and never rely on directory enumeration order.
 
+Each schema has a unique absolute `$id`. Register the bundled schemas with the validator by ID to work offline. The repository's editor entry points reference `schemas/v1/frontmatter.schema.json`. The initializer installs the entire definition in downstream projects.
+
 ## 1. Documents
 
 An author edits UTF-8 Markdown under `specs/canonical/`. A provider layer, if present, lives under `specs/system/canonical/`. A canonical file begins with a YAML mapping between two standalone `---` delimiters. Use string identifiers, including quotes around numeric IDs. Duplicate YAML keys and alias expansion are invalid. The mapping follows `frontmatter.schema.json`. The project owns the content. The system layer is read-only.

@@ -24,7 +24,7 @@ The project examples must demonstrate standalone, external and provider-based ad
 
 #### SC-x001 — Standalone and API
 
-Both examples pass their own static policy. The API example can generate a disabled Playwright test and consume a Python unittest report. The Node example imports the implementation named by the contract from a separate source file.
+Both examples pass their own static policy. The API example can generate a disabled Playwright test and consume a Python unittest report. The Node example imports the implementation named by the contract from a separate source file. The editor schema points to the shared definition. Initialized projects receive a standalone schema.
 
 #### SC-x002 — Provider bundle
 
