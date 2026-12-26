@@ -8,6 +8,13 @@ import { spawnSync } from "node:child_process";
 import { init, identify, validate, coverage, scanProject } from "../dist/cli/index.js";
 import { fixture } from "./fixture.mjs";
 
+test("SC-x001 legacy settings cannot be silently replaced with defaults", (t) => {
+  const { root, put } = fixture(t);
+  put("light-spec.yml", "protocol: 1\nthresholds: {scenarios: 100}\n");
+  assert.throws(() => init(root, { example: true }), /Migrate light-spec.yml/);
+  assert.throws(() => validate({ root }), /Migrate light-spec.yml/);
+});
+
 test("SC-x008 fingerprints other stacks and ignores dependency trees with and without Git", (t) => {
   for (const useGit of [false, true]) {
     const { root, put, start, git } = fixture(t);
@@ -64,7 +71,7 @@ test("SC-x009 missing evidence has an actionable diagnostic and build is a valid
 test("SC-t007 accepts a portable catalog and checks a new public operation relative to Git", (t) => {
   const { root, put, start, git } = fixture(t);
   start();
-  put("light-spec.yml", "protocol: 1\nsurfaces: api.json\ntests:\n  catalog: catalog.json\n");
+  put("lightspec.yml", "protocol: 1\nsurfaces: api.json\ntests:\n  catalog: catalog.json\n");
   put("specs/canonical/order.md", example.replace("src/shipping.mjs", "src/order.py"));
   put("src/order.py", "def order(): return 42\n");
   const source = "def test_threshold(): assert order() == 42\n";
@@ -124,9 +131,9 @@ test("SC-v004 the published fingerprint vector matches in Git and exported direc
     const config = { protocol: 1 };
     assert.deepEqual(fingerprintFiles(root, config), v.selected);
     assert.equal(identify(root, config).fingerprint, v.expected);
-    put(".light-spec/external.json", v.external);
+    put(".lightspec/external.json", v.external);
     assert.equal(
-      identify(root, config, "local", "fixed", file(".light-spec/external.json")).fingerprint,
+      identify(root, config, "local", "fixed", file(".lightspec/external.json")).fingerprint,
       v.withExternal,
     );
     const path = "specs/canonical/cost.md";

@@ -1,4 +1,4 @@
-name: Light Spec checks
+name: LightSpec checks
 description: Validate requirements and test links using the consuming project's installed CLI
 inputs:
   base:
@@ -18,7 +18,7 @@ runs:
         RESULTS: ${{ inputs.results }}
       run: |
         set -euo pipefail
-        cli=./node_modules/.bin/light-spec
+        cli=./node_modules/.bin/lightspec
         args=()
         if [[ -n "$BASE" && ! "$BASE" =~ ^0+$ ]]; then args+=(--base "$BASE"); fi
         if [[ -n "$RESULTS" ]]; then

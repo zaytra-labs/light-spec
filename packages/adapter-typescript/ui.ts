@@ -1,4 +1,4 @@
-// Adapted from Zaytra 815044c (Apache-2.0). Light Spec supplies its own catalog,
+// Adapted from Zaytra 815044c (Apache-2.0). LightSpec supplies its own catalog,
 // path policy, annotation namespace and input handling. See NOTICE.
 import ts from "typescript";
 export interface UiTag {

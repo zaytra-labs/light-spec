@@ -33,7 +33,7 @@ export function fingerprintFiles(root: string, config: Config) {
   const profileFile = profileFor(config.profile)?.file;
   const required = files(root, [
     "specs/canonical/**/*.md",
-    "light-spec.yml",
+    "lightspec.yml",
     ...(profileFile ? [profileFile] : []),
     "package.json",
     "*lock*",
@@ -51,7 +51,7 @@ export function fingerprintFiles(root: string, config: Config) {
     "**/{playwright-report,test-results}/**",
     "**/*.json.pending",
     ...(config.inputs ? [] : ["**/*.md"]),
-    (config.results ?? ".light-spec/results") + "/**",
+    (config.results ?? ".lightspec/results") + "/**",
   ]).filter(visible);
   const explicit = [config.surfaces, config.tests?.catalog].filter((v): v is string => !!v);
   return [...new Set([...inputs, ...required, ...explicit])].sort();
@@ -120,13 +120,13 @@ export function runCommand(root: string, config: Config, options: RunOptions, co
       : runner);
   if (!/^[a-zA-Z0-9][a-zA-Z0-9_.-]*$/.test(part)) fail("PART", part);
   if (config.requiredParts && !config.requiredParts.includes(part)) fail("UNEXPECTED_PART", part);
-  const target = options.results ?? config.results ?? ".light-spec/results";
+  const target = options.results ?? config.results ?? ".lightspec/results";
   const file = posix(relative(root, resolve(root, target, part + ".json")));
   const dest = local(root, file);
   const marker = file + ".pending";
   if (existsSync(dest)) parseData(contracts.run, json(dest), dest);
   const identity = identify(root, config, options.topology, options.runId, options.surfaces);
-  const spool = mkdtempSync(join(tmpdir(), "light-spec-"));
+  const spool = mkdtempSync(join(tmpdir(), "lightspec-"));
   try {
     write(root, marker, identity.runId + "\n", true);
     const child = spawnSync(args[0]!, args.slice(1), {
@@ -200,7 +200,7 @@ function paths(directory: string) {
       "NO_RESULTS",
       "No test results at " +
         directory +
-        ". Run light-spec test run first or use test check --static to inspect links.",
+        ". Run lightspec test run first or use test check --static to inspect links.",
     );
   if (stat.isSymbolicLink()) fail("SYMLINK", directory);
   if (stat.isFile()) {

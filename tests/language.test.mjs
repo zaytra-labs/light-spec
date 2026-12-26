@@ -136,7 +136,7 @@ test("SC-l005 validates local specification prose under the selected English pol
   init(root, { example: true });
   put("specs/docs/context.md", "Heading\n" + greek);
   assert.equal(validate({ root }).specs, 1);
-  put("light-spec.yml", "protocol: 1\nspecLanguage: en\n");
+  put("lightspec.yml", "protocol: 1\nspecLanguage: en\n");
   for (const options of [{}, { profile: "zaytra-compat" }])
     assert.throws(
       () => validate({ root, structureOnly: true, ...options }),

@@ -22,7 +22,7 @@ Project checks must respect Git boundaries and require a specification edit or a
 
 #### SC-c001 — Project setup
 
-Initialization creates a single requirements directory at `specs/canonical/`. Repeated initialization keeps previous entries and refuses to replace an existing hook.
+The @zaytra/lightspec package exposes the lightspec executable. Generated hooks and workflows invoke that executable and use the .lightspec results directory. Initialization creates a single requirements directory at `specs/canonical/`. Repeated initialization keeps previous entries and refuses to replace an existing hook.
 
 #### SC-c002 — Staging and history
 

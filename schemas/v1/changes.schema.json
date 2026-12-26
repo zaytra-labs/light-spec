@@ -1,5 +1,5 @@
 {
-  "$id": "https://raw.githubusercontent.com/zaytra-labs/light-spec/main/schemas/v1/changes.schema.json",
+  "$id": "https://raw.githubusercontent.com/zaytra-labs/lightspec/main/schemas/v1/changes.schema.json",
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "type": "object",
   "properties": {
@@ -66,5 +66,5 @@
       "pattern": "\\S"
     }
   },
-  "title": "Light Spec v1 / changes"
+  "title": "LightSpec v1 / changes"
 }

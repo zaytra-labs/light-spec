@@ -157,7 +157,7 @@ export function coverage(options: AnalyzeOptions, graphOverride?: SpecGraph) {
       : loadResults(
           root,
           config,
-          options.results ?? config.results ?? ".light-spec/results",
+          options.results ?? config.results ?? ".lightspec/results",
           options.topology,
           config.requiredParts,
           options.surfaces,
@@ -240,5 +240,5 @@ export function check(options: Options & Selection & { results?: string | Merged
   });
 }
 export function hasDefaultResults(root: string, config: Config) {
-  return existsSync(resolve(root, config.results ?? ".light-spec/results"));
+  return existsSync(resolve(root, config.results ?? ".lightspec/results"));
 }

@@ -2,6 +2,7 @@ node_modules/
 __pycache__/
 dist/
 *.tgz
+.lightspec/
 .light-spec/
 coverage/
 *.log

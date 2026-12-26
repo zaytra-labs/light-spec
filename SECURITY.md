@@ -2,7 +2,7 @@
 
 ## Request a confidential channel
 
-Email [hello@zaytra.com](mailto:hello@zaytra.com) with the subject `Light Spec security contact`. This is the organization's general contact address. Ask the maintainers for a confidential reporting channel. Include only the project name, the affected version or commit and a way to reach you.
+Email [hello@zaytra.com](mailto:hello@zaytra.com) with the subject `LightSpec security contact`. This is the organization's general contact address. Ask the maintainers for a confidential reporting channel. Include only the project name, the affected version or commit and a way to reach you.
 
 Wait for a private channel before sharing reproduction steps. Keep vulnerability details out of public issues and pull requests. Never send live credentials, private test reports or customer data.
 

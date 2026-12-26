@@ -1,15 +1,15 @@
 {
-  "name": "light-spec",
+  "name": "@zaytra/lightspec",
   "version": "0.1.0",
   "description": "Executable Markdown specifications, traceable tests and evidence-based coverage for Git projects",
   "license": "Apache-2.0",
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/zaytra-labs/light-spec.git"
+    "url": "git+https://github.com/zaytra-labs/lightspec.git"
   },
-  "homepage": "https://github.com/zaytra-labs/light-spec#readme",
+  "homepage": "https://github.com/zaytra-labs/lightspec#readme",
   "bugs": {
-    "url": "https://github.com/zaytra-labs/light-spec/issues"
+    "url": "https://github.com/zaytra-labs/lightspec/issues"
   },
   "keywords": [
     "specifications",
@@ -21,7 +21,7 @@
   ],
   "type": "module",
   "bin": {
-    "light-spec": "dist/cli/main.js"
+    "lightspec": "dist/cli/main.js"
   },
   "main": "./dist/core/index.js",
   "types": "./dist/core/index.d.ts",

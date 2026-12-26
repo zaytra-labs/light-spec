@@ -1,4 +1,4 @@
-Light Spec
+LightSpec
 
 The TypeScript scanner, UI comment reader and language checker adapt portions of
 Zaytra (https://github.com/zaytra-labs/zaytra, revision 815044c), distributed

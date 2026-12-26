@@ -2,7 +2,7 @@ import { readFileSync, writeFileSync } from "node:fs";
 import { z } from "zod";
 import { contracts } from "../dist/core/contracts.js";
 
-const base = "https://raw.githubusercontent.com/zaytra-labs/light-spec/main/";
+const base = "https://raw.githubusercontent.com/zaytra-labs/lightspec/main/";
 function emit(path, schema) {
   const file = new URL("../" + path, import.meta.url);
   const contents = JSON.stringify({ $id: base + path, ...schema }, null, 2) + "\n";
@@ -13,7 +13,7 @@ function emit(path, schema) {
 }
 for (const [name, type] of Object.entries(contracts)) {
   const schema = z.toJSONSchema(type, { target: "draft-2020-12", io: "input", reused: "ref" });
-  emit("schemas/v1/" + name + ".schema.json", { ...schema, title: "Light Spec v1 / " + name });
+  emit("schemas/v1/" + name + ".schema.json", { ...schema, title: "LightSpec v1 / " + name });
 }
 // Repository editor entry points resolve to one definition. The initializer installs it inline.
 for (const prefix of ["", "examples/node/"]) {

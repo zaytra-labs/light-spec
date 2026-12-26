@@ -1,19 +1,19 @@
 import { existsSync, readFileSync, readdirSync, realpathSync } from "node:fs";
 import { resolve } from "node:path";
 import { fail } from "../core/contracts.js";
-import { local, read, write } from "./io.js";
+import { local, standardConfigName, read, write } from "./io.js";
 import { git } from "./git.js";
 import { invocation, type CommandOptions } from "./commands.js";
 export const rules = `# Executable specifications
 
-Read the effective contract with \`light-spec specs compose <id>\` before changing behavior.
+Read the effective contract with \`lightspec specs compose <id>\` before changing behavior.
 Write requirements in \`specs/canonical/\` and keep design notes in \`specs/docs/\`.
 Keep stable four-character IDs when moving files. Give each rule at least one scenario.
 Reference scenarios in test names or literal metadata. Leave status unset until tests run.
 Change the spec with its implementation. For a behavior-preserving refactor use a final
 commit trailer such as \`Spec-Unchanged: demo - rename local variable\`.
-Run \`light-spec specs validate\` and \`light-spec specs check-changes --staged\`.
-Review the diff from \`light-spec specs record-results <directory> --dry-run\`.
+Run \`lightspec specs validate\` and \`lightspec specs check-changes --staged\`.
+Review the diff from \`lightspec specs record-results <directory> --dry-run\`.
 `;
 export const example = `---
 id: demo
@@ -45,15 +45,15 @@ test("SC-free shipping is free at the threshold", () => {
 `;
 const hook = `#!/bin/sh
 set -eu
-bin="./node_modules/.bin/light-spec"
-if [ ! -x "$bin" ]; then bin=light-spec; fi
+bin="./node_modules/.bin/lightspec"
+if [ ! -x "$bin" ]; then bin=lightspec; fi
 `;
 function template(options: CommandOptions) {
   const { runner, command } = invocation(options);
   const argv = JSON.stringify(command);
   if (argv.includes("${{"))
     fail("COMMAND", "GitHub expressions are not allowed in generated commands");
-  return `name: Light Spec
+  return `name: LightSpec
 run-name: >-
   \${{ github.event_name == 'pull_request' && format('PR #{0} @ {1}',
   github.event.pull_request.number, github.sha) || github.ref_name }}
@@ -77,7 +77,7 @@ jobs:
         with:
           node-version: 24
       - run: npm ci
-      - run: ./node_modules/.bin/light-spec specs validate
+      - run: ./node_modules/.bin/lightspec specs validate
       - name: Check the merged pull request results
         id: reuse
         if: github.event_name == 'push' && github.ref == 'refs/heads/main'
@@ -87,28 +87,28 @@ jobs:
         run: |
           args=()
           if [[ -n "$BASE" && ! "$BASE" =~ ^0+$ ]]; then args+=(--base "$BASE"); fi
-          ./node_modules/.bin/light-spec test reuse "\${args[@]}"
+          ./node_modules/.bin/lightspec test reuse "\${args[@]}"
       - name: Run tests
         if: steps.reuse.outputs.source == ''
         env:
           LIGHT_SPEC_RUNNER: ${JSON.stringify(runner)}
           LIGHT_SPEC_COMMAND: ${JSON.stringify(argv)}
-        run: ./node_modules/.bin/light-spec test run --runner "$LIGHT_SPEC_RUNNER" --test-command "$LIGHT_SPEC_COMMAND"
+        run: ./node_modules/.bin/lightspec test run --runner "$LIGHT_SPEC_RUNNER" --test-command "$LIGHT_SPEC_COMMAND"
       - if: "!cancelled() && steps.reuse.outputs.source == ''"
         env:
           BASE: \${{ github.event.pull_request.base.sha || github.event.before }}
         run: |
           set -euo pipefail
-          cli=./node_modules/.bin/light-spec
-          args=(--results .light-spec/results)
+          cli=./node_modules/.bin/lightspec
+          args=(--results .lightspec/results)
           if [[ -n "$BASE" && ! "$BASE" =~ ^0+$ ]]; then args+=(--base "$BASE"); fi
           "$cli" test check --require-complete "\${args[@]}"
           "$cli" specs check-changes "\${args[@]}"
       - if: github.event_name == 'pull_request'
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
         with:
-          name: light-spec-\${{ github.run_attempt }}
-          path: .light-spec/results/
+          name: lightspec-\${{ github.run_attempt }}
+          path: .lightspec/results/
           include-hidden-files: true
           if-no-files-found: error
 `;
@@ -123,7 +123,7 @@ export function init(
   } = {},
 ) {
   const planned = new Map<string, string>([
-    ["light-spec.yml", "protocol: 1\nprofile: standard\nthresholds:\n  scenarios: 80\n"],
+    [standardConfigName(root), "protocol: 1\nprofile: standard\nthresholds:\n  scenarios: 80\n"],
     ["specs/AGENTS.md", rules],
     ["specs/docs/index.md", "# Design notes\n"],
     [
@@ -139,8 +139,8 @@ export function init(
   }
   if (!options.ci && (options.runner !== undefined || options.testCommand !== undefined))
     fail("FLAGS", "Use --ci to configure a test command");
-  if (options.ci) planned.set(".github/workflows/light-spec.yml", template(options));
-  const ignore = ["node_modules/", "*.tgz", ".light-spec/"];
+  if (options.ci) planned.set(".github/workflows/lightspec.yml", template(options));
+  const ignore = ["node_modules/", "*.tgz", ".lightspec/"];
   const previous = existsSync(local(root, ".gitignore")) ? read(root, ".gitignore") : "";
   const extra = ignore.filter((line) => !previous.split(/\r?\n/).includes(line));
   if (extra.length)

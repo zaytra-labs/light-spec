@@ -53,7 +53,7 @@ test("SC-t001 parses active literal metadata, wrappers, context and skipped scop
   test("context",async t=>{await t.test("SC-nest",run)});
   describeSurface({surface:"Query.orders"},()=>{zaytraTest({sc:"SC-abcd",title:"loads",aspect:"happy-path"},run)});
   for(const name of ["SC-tabl","SC-loop"])test(name,run);
-  test("SC-good", {annotation:{type:"light-spec:sc",description:"SC-link"}},run);
+  test("SC-good", {annotation:{type:"lightspec:sc",description:"SC-link"}},run);
   test("base:SC-only",run);
   throw new Error("never execute")
  `;

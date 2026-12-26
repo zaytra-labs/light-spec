@@ -2,7 +2,7 @@
 
 ## Project configuration
 
-`light-spec.yml` is optional. Omit integrations that are not in use. The following example illustrates a project with an operation manifest and two test jobs.
+`lightspec.yml` is optional. Omit integrations that are not in use. The following example illustrates a project with an operation manifest and two test jobs.
 
 ```yaml
 protocol: 1
@@ -14,7 +14,7 @@ tests:
   browser: ["e2e/browser/**/*.spec.ts"]
   ui: ["src/pages/**/*.tsx"]
 surfaces: api.json
-results: .light-spec/results
+results: .lightspec/results
 requiredParts: [unit, browser]
 requiredModes:
   e2e/browser/cart.spec.ts: [default]
@@ -37,9 +37,9 @@ The default unit globs match `*.test.*` and `*.spec.*` JavaScript and TypeScript
 The CLI provides two optional checks for Git projects. Run them from the project root.
 
 ```sh
-npx light-spec lint language
+./node_modules/.bin/lightspec lint language
 PR_TITLE="Improve shipping" PR_BODY="Cover the threshold case." \
-  npx light-spec lint language --messages origin/main..HEAD
+  ./node_modules/.bin/lightspec lint language --messages origin/main..HEAD
 ```
 
 The first command reads tracked paths and current file contents. Stage new files before running it. It checks symbolic link targets without reading the linked files, skips recognized binary assets, and requires UTF-8 or UTF-16 with a byte order mark for text. It also checks Unicode escapes in text, apart from vendored Yarn releases and exception patterns. The second command checks the Git range and reads the title and body from the environment. Pass the exact base and head commit IDs in CI and fetch their history. Use `--json` for a machine-readable decision.
@@ -48,7 +48,7 @@ Each check detects letters outside the Latin script. It accepts accents and punc
 
 If required product data must contain such letters, add a tracked `.language-allowlist` file. Give each exception a comment, a repository-relative path, whitespace and a narrow Unicode regular expression matching the original lines. Spell non-Latin letters in the expression with Unicode escapes. One entry per file is allowed. Duplicate or malformed entries, missing paths and unused patterns fail the check. Exceptions apply to file contents only.
 
-For a separate check on specifications, set `specLanguage: en` in `light-spec.yml`. This option is enabled in the Light Spec repository and implicit in `zaytra-compat`. It is off by default in other projects. The `specs validate` command checks all project Markdown under `specs/`, including untracked documentation. This check also runs with `--structure-only`. Repository file exceptions do not affect it.
+For a separate check on specifications, set `specLanguage: en` in `lightspec.yml`. This option is enabled in the LightSpec repository and implicit in `zaytra-compat`. It is off by default in other projects. The `specs validate` command checks all project Markdown under `specs/`, including untracked documentation. This check also runs with `--structure-only`. Repository file exceptions do not affect it.
 
 ## Collect reports
 
@@ -56,29 +56,29 @@ Use the runner installed in your project. The wrapper computes the input identit
 
 ```sh
 # Node
-npx light-spec test run -- node --test tests/shipping.test.mjs
+./node_modules/.bin/lightspec test run -- node --test tests/shipping.test.mjs
 
 # Jest
-npx light-spec test run --runner jest -- npx jest --runInBand \
-  --reporters=default --reporters=light-spec/reporters/jest
+./node_modules/.bin/lightspec test run --runner jest -- npx jest --runInBand \
+  --reporters=default --reporters=@zaytra/lightspec/reporters/jest
 
 # Vitest
-npx light-spec test run --runner vitest -- npx vitest run \
-  --reporter=default --reporter=light-spec/reporters/vitest
+./node_modules/.bin/lightspec test run --runner vitest -- npx vitest run \
+  --reporter=default --reporter=@zaytra/lightspec/reporters/vitest
 
 # Playwright
-npx light-spec test run --runner playwright -- npx playwright test \
-  --reporter=list,light-spec/reporters/playwright
+./node_modules/.bin/lightspec test run --runner playwright -- npx playwright test \
+  --reporter=list,@zaytra/lightspec/reporters/playwright
 ```
 
-For a single runner you can also use `test run --runner jest`, `--runner vitest` or `--runner playwright` alone. The defaults run the local executable with `--runInBand`, `run` or `test` respectively. Supply a custom argv after `--` or as `--test-command '["./node_modules/.bin/vitest","run","tests/pricing"]'`. A configured reporter flag must include the Light Spec reporter. In its absence the wrapper adds one automatically. The Node runner expects a direct `node --test` invocation. If a runner only accepts a path, use `node -p "require.resolve('light-spec/reporters/jest')"` with the appropriate adapter name and pass the resolved file instead. For multiple local jobs choose a shared `--run-id` and a distinct `--part` per invocation. Use the same `--topology` for all parts. In GitHub Actions let the wrapper use the run ID and attempt. A later intentional retry should run all parts again.
+For a single runner you can also use `test run --runner jest`, `--runner vitest` or `--runner playwright` alone. The defaults run the local executable with `--runInBand`, `run` or `test` respectively. Supply a custom argv after `--` or as `--test-command '["./node_modules/.bin/vitest","run","tests/pricing"]'`. A configured reporter flag must include the LightSpec reporter. In its absence the wrapper adds one automatically. The Node runner expects a direct `node --test` invocation. If a runner only accepts a path, use `node -p "require.resolve('@zaytra/lightspec/reporters/jest')"` with the appropriate adapter name and pass the resolved file instead. For multiple local jobs choose a shared `--run-id` and a distinct `--part` per invocation. Use the same `--topology` for all parts. In GitHub Actions let the wrapper use the run ID and attempt. A later intentional retry should run all parts again.
 
 ```sh
-npx light-spec test run --part unit --run-id trial-1 -- node --test tests/unit.test.mjs
-npx light-spec test run --part browser --run-id trial-1 --runner playwright -- \
-  npx playwright test --reporter=light-spec/reporters/playwright
-npx light-spec test check --results .light-spec/results --require-complete
-npx light-spec specs record-results .light-spec/results --dry-run
+./node_modules/.bin/lightspec test run --part unit --run-id trial-1 -- node --test tests/unit.test.mjs
+./node_modules/.bin/lightspec test run --part browser --run-id trial-1 --runner playwright -- \
+  npx playwright test --reporter=@zaytra/lightspec/reporters/playwright
+./node_modules/.bin/lightspec test check --results .lightspec/results --require-complete
+./node_modules/.bin/lightspec specs record-results .lightspec/results --dry-run
 ```
 
 For sharding, use a unique part per shard and mode, configure `requiredParts`, upload each directory as data and gather the resulting JSON files in one directory. The reader merges them at check time. If a browser must run with a cache enabled, declare the additional required mode and run the matching invocation with `--mode cache`. Your command is responsible for enabling the actual application behavior.
@@ -107,15 +107,15 @@ Reference `Query.shipping` in the specification's `api` array. Mark browser obli
 
 ```ts
 import { test, expect } from "@playwright/test";
-import { recordExecution } from "light-spec/reporters/playwright";
+import { recordExecution } from "@zaytra/lightspec/reporters/playwright";
 
 test(
   "SC-free quote",
   {
     annotation: [
-      { type: "light-spec:surface", description: "Query.shipping" },
-      { type: "light-spec:aspect", description: "happy-path" },
-      { type: "light-spec:ui", description: "UI-free" },
+      { type: "lightspec:surface", description: "Query.shipping" },
+      { type: "lightspec:aspect", description: "happy-path" },
+      { type: "lightspec:ui", description: "UI-free" },
     ],
   },
   async ({ request }, info) => {
@@ -137,21 +137,21 @@ The project decides which tests count as browser flows. A path or annotation can
 
 ## Other languages
 
-Generate a catalog matching `schemas/v1/catalog.schema.json`. Give each test an unambiguous file, suite path and title. Emit a native JSON envelope per part matching `run.schema.json`. Obtain the identity with `light-spec test identity --run-id ci-15` immediately before running the tests. Repeat the command with the same run ID afterwards and reject any difference. Collect the result file outside the source set. Run `test check --results <directory>` as for the bundled runners.
+Generate a catalog matching `schemas/v1/catalog.schema.json`. Give each test an unambiguous file, suite path and title. Emit a native JSON envelope per part matching `run.schema.json`. Obtain the identity with `lightspec test identity --run-id ci-15` immediately before running the tests. Repeat the command with the same run ID afterwards and reject any difference. Collect the result file outside the source set. Run `test check --results <directory>` as for the bundled runners.
 
-Alternatively use `light-spec test run --runner external --part python -- python3 -I -B node_modules/light-spec/adapters/python/light_spec_unittest.py run test_price.py`. The wrapper exports `LIGHT_SPEC_ROOT`, `LIGHT_SPEC_IDENTITY` (JSON), `LIGHT_SPEC_RUN_ID`, `LIGHT_SPEC_PART`, `LIGHT_SPEC_MODE` and a fresh `LIGHT_SPEC_RESULTS` directory. Write exactly one v1 report there with the supplied identity and part. If the project lists one required part, it is the default for this runner. The wrapper validates that identity, checks the inputs again and transfers the observations to the normal results directory. A nonzero process exit prevents a complete run.
+Alternatively use `lightspec test run --runner external --part python -- python3 -I -B node_modules/@zaytra/lightspec/adapters/python/light_spec_unittest.py run test_price.py`. The wrapper exports `LIGHT_SPEC_ROOT`, `LIGHT_SPEC_IDENTITY` (JSON), `LIGHT_SPEC_RUN_ID`, `LIGHT_SPEC_PART`, `LIGHT_SPEC_MODE` and a fresh `LIGHT_SPEC_RESULTS` directory. Write exactly one v1 report there with the supplied identity and part. If the project lists one required part, it is the default for this runner. The wrapper validates that identity, checks the inputs again and transfers the observations to the normal results directory. A nonzero process exit prevents a complete run.
 
 ### Python unittest
 
 The included adapter uses Python 3.9+ and the standard library. Run from the Python project root. Point `adapter` at the same file in a source checkout if the CLI is installed elsewhere.
 
 ```sh
-adapter=node_modules/light-spec/adapters/python/light_spec_unittest.py
+adapter=node_modules/@zaytra/lightspec/adapters/python/light_spec_unittest.py
 python3 -I -B "$adapter" catalog test_*.py > catalog.json
 python3 -I -B "$adapter" catalog test_*.py --check catalog.json
-npx light-spec test check --static
-npx light-spec test run --runner external --part python -- python3 -I -B "$adapter" run test_*.py
-npx light-spec test check --require-complete
+./node_modules/.bin/lightspec test check --static
+./node_modules/.bin/lightspec test run --runner external --part python -- python3 -I -B "$adapter" run test_*.py
+./node_modules/.bin/lightspec test check --require-complete
 ```
 
 ```yaml
@@ -166,7 +166,7 @@ Use top-level `unittest.TestCase` classes, ordinary `test_*` methods and a metho
 
 ## GitHub Actions
 
-`init --ci` generates an npm workflow with read-only repository permissions. For example, `light-spec init --ci --runner vitest --test-command '["./node_modules/.bin/vitest","run","tests/pricing"]'` selects Vitest and a specific directory. Choose `node` (default), `jest`, `vitest`, `playwright` or `external`. Set up any additional language runtimes, browsers and services in your job. Only run commands from trusted workflow configuration. It assumes a committed lockfile and local CLI dependency. The repository also offers a composite `actions/check` for an already installed project and two reusable workflows. Replace `COMMIT_SHA` with a reviewed commit from the Light Spec repository before use.
+`init --ci` generates an npm workflow with read-only repository permissions. For example, `lightspec init --ci --runner vitest --test-command '["./node_modules/.bin/vitest","run","tests/pricing"]'` selects Vitest and a specific directory. Choose `node` (default), `jest`, `vitest`, `playwright` or `external`. Set up any additional language runtimes, browsers and services in your job. Only run commands from trusted workflow configuration. It assumes a committed lockfile and local CLI dependency. The repository also offers a composite `actions/check` for an already installed project and two reusable workflows. Replace `COMMIT_SHA` with a reviewed commit from the LightSpec repository before use.
 
 ```yaml
 name: Contracts
@@ -183,7 +183,7 @@ permissions:
   pull-requests: read
 jobs:
   verify:
-    uses: zaytra-labs/light-spec/.github/workflows/check.yml@COMMIT_SHA
+    uses: zaytra-labs/lightspec/.github/workflows/check.yml@COMMIT_SHA
     with:
       runner: vitest
       test-command: '["./node_modules/.bin/vitest","run"]'
@@ -194,15 +194,15 @@ jobs:
       contents: write
       pull-requests: write
       actions: read
-    uses: zaytra-labs/light-spec/.github/workflows/statuses.yml@COMMIT_SHA
+    uses: zaytra-labs/lightspec/.github/workflows/statuses.yml@COMMIT_SHA
     with:
       source: ${{ needs.verify.outputs.source }}
 ```
 
 PR jobs validate links, then run `specs check-changes --base <base> --results <directory>` against the tested checkout. The checkout must match HEAD. Static-only jobs reject new or edited verification claims without evidence. The diagnostic `--structure-only` flag is unsuitable for a merge check.
 
-On a push to main, `light-spec test reuse --base <previous-main>` checks the [merge evidence](README.md#reusing-evidence-after-a-merge) using the GitHub CLI and a read token. Keep the caller's `run-name` expression. It records the tested merge SHA even after GitHub removes the PR ref. The command looks up the merged PR, selects the latest attempt of the same workflow and downloads `light-spec-<attempt>` into an isolated directory. It checks the original observations against the merged checkout. Use `--artifact <prefix>` and `--topology <name>` to distinguish matrix jobs. The default topology is `local`.
+On a push to main, `lightspec test reuse --base <previous-main>` checks the [merge evidence](README.md#reusing-evidence-after-a-merge) using the GitHub CLI and a read token. Keep the caller's `run-name` expression. It records the tested merge SHA even after GitHub removes the PR ref. The command looks up the merged PR, selects the latest attempt of the same workflow and downloads `lightspec-<attempt>` into an isolated directory. It checks the original observations against the merged checkout. Use `--artifact <prefix>` and `--topology <name>` to distinguish matrix jobs. The default topology is `local`.
 
 A match sets the step output `source` to the original `run-id/attempt`. A miss, including an unavailable API, expired artifact, failed run, direct push or changed tree, leaves it empty. Both are successful lookups. Always run the regular tests when the output is empty. The generated workflow and reusable check implement this fallback. Use the same test configuration for both events. For projects that need a separate environment on main, omit the run name and run fresh tests.
 
-Pass `source` to the optional status job. For reused results it independently rechecks the selected PR attempt with `test reuse --record <run-id/attempt>` and stops if the evidence changed. Otherwise it reads the fresh artifact from the current main run. The writer uses a clean checkout with installation scripts disabled and never executes downloaded artifacts. It limits the staged diff to status lines and maintains one PR from `automation/light-spec-statuses` linking the actual test run. Reserve this branch for automation and grant the writer permission to create pull requests.
+Pass `source` to the optional status job. For reused results it independently rechecks the selected PR attempt with `test reuse --record <run-id/attempt>` and stops if the evidence changed. Otherwise it reads the fresh artifact from the current main run. The writer uses a clean checkout with installation scripts disabled and never executes downloaded artifacts. It limits the staged diff to status lines and maintains one PR from `automation/lightspec-statuses` linking the actual test run. Reserve this branch for automation and grant the writer permission to create pull requests.

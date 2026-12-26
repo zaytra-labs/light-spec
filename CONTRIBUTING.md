@@ -1,4 +1,4 @@
-# Contributing to Light Spec
+# Contributing to LightSpec
 
 Use Node 22.14+, npm, Git and Python 3.9+ for the full suite. Run `npm ci`. `LIGHT_SPEC.md` is the main document. A change to the rules starts there, followed by the protocol and the code. Keep the public protocol, export types, schemas, tests and CLI examples consistent. Add scenarios under `specs/canonical/` with their IDs in real tests. For new input types include both accepted and rejected examples.
 

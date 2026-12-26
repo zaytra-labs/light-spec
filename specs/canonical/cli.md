@@ -25,7 +25,7 @@ The project examples must demonstrate standalone usage and external test runners
 
 #### SC-x001 — Standalone and API
 
-Both examples read requirements exclusively from `specs/canonical/` and pass their own static policy. The API example can generate a disabled Playwright test and consume a Python unittest report. The Node example imports the implementation named by the contract from a separate source file. The editor schema points to the shared definition. Initialized projects receive a standalone schema.
+Both examples read requirements exclusively from `specs/canonical/` and pass their own static policy. The API example can generate a disabled Playwright test and consume a Python unittest report. The Node example imports the implementation named by the contract from a separate source file. The editor schema points to the shared definition. Initialized projects receive a standalone schema. The lightspec command reads lightspec.yml and writes reports to .lightspec/results by default. A legacy configuration requires explicit migration before initialization or standard validation.
 
 #### SC-x005 — Manifest export
 

@@ -22,7 +22,7 @@ function catalog(root) {
 function setup(t) {
   const box = fixture(t);
   for (const file of [
-    "light-spec.yml",
+    "lightspec.yml",
     "api.json",
     "catalog.json",
     "pricing.py",

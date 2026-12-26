@@ -20,7 +20,7 @@ The scanner must read source as data and count only active, nonempty tests.
 
 #### SC-t001 — Metadata and nesting
 
-A test suite contains tables, nested tests, disabled blocks, helper callbacks and comments. Only literal active declarations become eligible links. Custom wrapper names and annotation prefixes require an explicit scanner configuration.
+A test suite contains tables, nested tests, disabled blocks, helper callbacks and comments. Only literal active declarations become eligible links. Standard Playwright annotations accept the lightspec: prefix and its earlier hyphenated spelling. Custom wrapper names and annotation prefixes require an explicit scanner configuration.
 
 #### SC-t002 — Empty and unknown declarations
 

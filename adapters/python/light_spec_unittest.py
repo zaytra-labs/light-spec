@@ -85,7 +85,7 @@ class Observations(unittest.TextTestResult):
 
 def run(paths):
     if not os.environ.get("LIGHT_SPEC_IDENTITY"):
-        raise SystemExit("Use light-spec test run --runner external to collect a report")
+        raise SystemExit("Use lightspec test run --runner external to collect a report")
     suite = unittest.TestSuite()
     sys.path.insert(0, str(Path.cwd()))
     for index, path in enumerate(paths):
