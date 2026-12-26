@@ -77,13 +77,13 @@ jobs:
           fi
           node dist/cli/main.js test run --topology "node-$NODE_VERSION" -- node --test tests/*.test.mjs
           node dist/cli/main.js test check --require-complete "${args[@]}"
-          node dist/cli/main.js specs check-changes "${args[@]}" --results .light-spec/results
-          node dist/cli/main.js specs record-results .light-spec/results --dry-run
+          node dist/cli/main.js specs check-changes "${args[@]}" --results .lightspec/results
+          node dist/cli/main.js specs record-results .lightspec/results --dry-run
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
         if: "!cancelled() && steps.reuse.outputs.source == ''"
         with:
           name: reports-${{ matrix.node }}-${{ github.run_attempt }}
-          path: .light-spec/results/
+          path: .lightspec/results/
           include-hidden-files: true
           if-no-files-found: warn
       - name: Check external evidence from Python unittest
@@ -92,7 +92,7 @@ jobs:
           (cd examples/api && python3 -I -B ../../adapters/python/light_spec_unittest.py catalog test_*.py --check catalog.json)
           node dist/cli/main.js --root examples/api test run --runner external -- python3 -I -B ../../adapters/python/light_spec_unittest.py run test_price.py
           node dist/cli/main.js --root examples/api test check --require-complete
-          node dist/cli/main.js --root examples/api specs record-results .light-spec/results --dry-run
+          node dist/cli/main.js --root examples/api specs record-results .lightspec/results --dry-run
       - run: npm run smoke
         if: steps.reuse.outputs.source == ''
       - if: matrix.node == 24 && steps.reuse.outputs.source == ''
@@ -113,5 +113,5 @@ jobs:
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
         with:
           name: npm-tarball-${{ github.run_attempt }}
-          path: light-spec-*.tgz
+          path: zaytra-lightspec-*.tgz
           if-no-files-found: error

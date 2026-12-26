@@ -1,10 +1,10 @@
-# Light Spec
+# LightSpec
 
-Light Spec is a way to develop software from written requirements. Requirements live next to the code as short Markdown documents. Each requirement has examples called scenarios, each scenario points to tests, and a status says whether those tests have passed.
+LightSpec is a way to develop software from written requirements. Requirements live next to the code as short Markdown documents. Each requirement has examples called scenarios, each scenario points to tests, and a status says whether those tests have passed.
 
 This is the main document of the method. It is complete on its own and works with any programming language, test framework, version control system and build tool. You need a text editor and the project's own tests. No package, script or service has to be installed.
 
-**If you are an agent** asked to introduce Light Spec in a repository, read the whole document, then follow [Adopt Light Spec](#10-adopt-light-spec). If the repository already uses it, follow [Make a change](#6-make-a-change) for every task. Direct instructions from the project owner and the repository's existing rules take priority over this document. Report any conflict you find.
+**If you are an agent** asked to introduce LightSpec in a repository, read the whole document, then follow [Adopt LightSpec](#10-adopt-lightspec). If the repository already uses it, follow [Make a change](#6-make-a-change) for every task. Direct instructions from the project owner and the repository's existing rules take priority over this document. Report any conflict you find.
 
 ## 1. Principles
 
@@ -262,7 +262,7 @@ includes:
 - **Retire a document:** set `status: retired` when none of its requirements apply. You may keep the body for reference or leave only the header. Remove `implementation` paths that no longer exist, replace includes of the document, and remove its scenario identifiers from tests.
 - **Delete a document:** only after it was retired in an earlier change. Deleting it together with its code hides the removal from the reviewer.
 
-## 10. Adopt Light Spec
+## 10. Adopt LightSpec
 
 Introducing the method must not change how the software behaves.
 
@@ -369,4 +369,4 @@ You can do most of these checks with a text search. Search for `SC-` in the test
 
 Everything above can be done by hand. When the project grows, a tool can check the structure, compare changes and compute statuses from test reports. It does not change the method, so documents written by hand stay valid.
 
-The [Light Spec repository](https://github.com/zaytra-labs/light-spec) contains a command line tool, a [protocol](https://github.com/zaytra-labs/light-spec/blob/main/protocol/v1/README.md) with exact data formats and algorithms for building your own tool, and test data to check it. This document describes the method. The protocol defines how a tool represents and decides the same rules.
+The [LightSpec repository](https://github.com/zaytra-labs/lightspec) contains a command line tool, a [protocol](https://github.com/zaytra-labs/lightspec/blob/main/protocol/v1/README.md) with exact data formats and algorithms for building your own tool, and test data to check it. This document describes the method. The protocol defines how a tool represents and decides the same rules.

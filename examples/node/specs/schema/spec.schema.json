@@ -1,5 +1,5 @@
 {
-  "$id": "https://raw.githubusercontent.com/zaytra-labs/light-spec/main/examples/node/specs/schema/spec.schema.json",
+  "$id": "https://raw.githubusercontent.com/zaytra-labs/lightspec/main/examples/node/specs/schema/spec.schema.json",
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$ref": "../../../../schemas/v1/frontmatter.schema.json"
 }

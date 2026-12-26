@@ -4,7 +4,7 @@ import { strict as assert } from "node:assert";
 import { execFileSync } from "node:child_process";
 
 export function checkReporters(root, install = true) {
-  const cli = join(root, "node_modules/light-spec/dist/cli/main.js");
+  const cli = join(root, "node_modules/@zaytra/lightspec/dist/cli/main.js");
   const run = (...args) =>
     execFileSync(process.execPath, [cli, ...args], {
       cwd: root,
@@ -40,7 +40,7 @@ export function checkReporters(root, install = true) {
   put(
     "e2e/browser/threshold.spec.mjs",
     `import {test,expect} from "@playwright/test";
- import {recordExecution} from "light-spec/reporters/playwright";
+ import {recordExecution} from "@zaytra/lightspec/reporters/playwright";
  const quote=async ({},info)=>{
    const price=()=>50;
    const total=price();
@@ -49,10 +49,10 @@ export function checkReporters(root, install = true) {
  };
  test.describe("Prices",()=>{
    test.describe("Retail",()=>{
-     test("SC-free Playwright", {annotation:[{type:"light-spec:surface",description:"Query.price"},{type:"light-spec:ui",description:"UI-free"}]},quote);
+     test("SC-free Playwright", {annotation:[{type:"lightspec:surface",description:"Query.price"},{type:"lightspec:ui",description:"UI-free"}]},quote);
    });
    test.describe("Wholesale",()=>{
-     test("SC-free Playwright", {annotation:[{type:"light-spec:surface",description:"Query.price"},{type:"light-spec:ui",description:"UI-free"}]},quote);
+     test("SC-free Playwright", {annotation:[{type:"lightspec:surface",description:"Query.price"},{type:"lightspec:ui",description:"UI-free"}]},quote);
    });
  });
  `,
@@ -75,7 +75,7 @@ export function checkReporters(root, install = true) {
     }),
   );
   put(
-    "light-spec.yml",
+    "lightspec.yml",
     `protocol: 1
 tests:
   ui: [price.ts]
@@ -110,7 +110,7 @@ thresholds:
   for (const key of ["scenarios", "operations", "ui"])
     assert.equal(data.totals[key].percentage, 100, key);
   for (const runner of ["node", "jest", "vitest", "playwright"]) {
-    const report = JSON.parse(readFileSync(join(root, ".light-spec/results/" + runner + ".json")));
+    const report = JSON.parse(readFileSync(join(root, ".lightspec/results/" + runner + ".json")));
     assert.equal(report.runner, runner);
     assert.equal(report.tests.length, runner === "playwright" ? 2 : 1);
     for (const result of report.tests) assert.equal(result.status, "passed");

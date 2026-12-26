@@ -2,7 +2,13 @@
 
 ## 0.1.0 (unreleased)
 
-Initial release candidate for the Light Spec v1 protocol.
+Initial release candidate for the LightSpec v1 protocol.
+
+### Migrating an earlier preview
+
+Install the reviewed `@zaytra/lightspec` archive and update imports to that scope. The unscoped npm name belongs to a different project. Use the local `lightspec` executable. Rename `light-spec.yml` to `lightspec.yml`, review custom paths and ignore `.lightspec/`. Update existing hooks and workflows (including artifact prefixes) before collecting fresh results in `.lightspec/results`. Initialization preserves existing files. Update Playwright annotation prefixes to `lightspec:` when convenient. The previous prefix remains readable. Keep `LIGHT_SPEC.md` and `LIGHT_SPEC_*` environment variables unchanged.
+
+### Changes
 
 - Describe the whole method in `LIGHT_SPEC.md`, a self-contained document that people and agents can follow in any repository without installing anything.
 - Compose Markdown specifications and validate implementation changes in Git.

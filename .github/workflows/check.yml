@@ -1,4 +1,4 @@
-name: Light Spec for npm consumers
+name: LightSpec for npm consumers
 on:
   workflow_call:
     outputs:
@@ -46,7 +46,7 @@ jobs:
         env:
           BASE: ${{ inputs.base || github.event.pull_request.base.sha || github.event.before }}
         run: |
-          cli=./node_modules/.bin/light-spec
+          cli=./node_modules/.bin/lightspec
           "$cli" specs validate
           args=()
           if [[ -n "$BASE" && ! "$BASE" =~ ^0+$ ]]; then args+=(--base "$BASE"); fi
@@ -61,26 +61,26 @@ jobs:
         run: |
           args=()
           if [[ -n "$BASE" && ! "$BASE" =~ ^0+$ ]]; then args+=(--base "$BASE"); fi
-          ./node_modules/.bin/light-spec test reuse "${args[@]}"
+          ./node_modules/.bin/lightspec test reuse "${args[@]}"
       - if: inputs.run-tests && steps.reuse.outputs.source == ''
         env:
           LIGHT_SPEC_RUNNER: ${{ inputs.runner }}
           LIGHT_SPEC_COMMAND: ${{ inputs.test-command }}
-        run: ./node_modules/.bin/light-spec test run --runner "$LIGHT_SPEC_RUNNER" --test-command "$LIGHT_SPEC_COMMAND"
+        run: ./node_modules/.bin/lightspec test run --runner "$LIGHT_SPEC_RUNNER" --test-command "$LIGHT_SPEC_COMMAND"
       - if: inputs.run-tests && steps.reuse.outputs.source == '' && !cancelled()
         env:
           BASE: ${{ inputs.base || github.event.pull_request.base.sha || github.event.before }}
         run: |
-          cli=./node_modules/.bin/light-spec
-          "$cli" specs validate --results .light-spec/results
-          args=(--results .light-spec/results)
+          cli=./node_modules/.bin/lightspec
+          "$cli" specs validate --results .lightspec/results
+          args=(--results .lightspec/results)
           if [[ -n "$BASE" && ! "$BASE" =~ ^0+$ ]]; then args+=(--base "$BASE"); fi
           "$cli" test check --require-complete "${args[@]}"
           "$cli" specs check-changes "${args[@]}"
       - if: inputs.run-tests && steps.reuse.outputs.source == '' && !cancelled()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
         with:
-          name: light-spec-${{ github.run_attempt }}
-          path: .light-spec/results/
+          name: lightspec-${{ github.run_attempt }}
+          path: .lightspec/results/
           include-hidden-files: true
           if-no-files-found: error

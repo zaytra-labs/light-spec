@@ -1,4 +1,4 @@
-# Light Spec development
+# LightSpec development
 
 ## Language
 

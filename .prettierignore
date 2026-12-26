@@ -1,5 +1,6 @@
 dist/
 node_modules/
+.lightspec/
 .light-spec/
 schemas/v1/
 package-lock.json

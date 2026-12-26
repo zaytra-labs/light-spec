@@ -94,10 +94,10 @@ test("SC-x003 native reports cannot survive changed inputs, foreign titles or in
       },
     ],
   };
-  const report = ".light-spec/results/one.json";
+  const report = ".lightspec/results/one.json";
   put(report, JSON.stringify(result));
   assert.deepEqual(coverage({ root, results: report }).proposal.changes, []);
-  const manifest = ".light-spec/extern.json";
+  const manifest = ".lightspec/extern.json";
   put(manifest, JSON.stringify({ version: 1, operations: [] }));
   result.identity = identify(root, config, "local", identity.runId, file(manifest));
   put(report, JSON.stringify(result));
@@ -132,8 +132,8 @@ test("SC-x004 a partial report cannot promote a document with a matching title",
       },
     ],
   };
-  put(".light-spec/results/node.json", JSON.stringify(report));
-  const result = coverage({ root, results: ".light-spec/results" });
+  put(".lightspec/results/node.json", JSON.stringify(report));
+  const result = coverage({ root, results: ".lightspec/results" });
   assert.equal(result.report.complete, false);
   assert.equal(result.report.totals.scenarios.covered, 1);
   assert.deepEqual(result.proposal.changes, []);

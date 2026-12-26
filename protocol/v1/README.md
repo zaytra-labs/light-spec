@@ -1,6 +1,6 @@
-# Light Spec protocol v1
+# LightSpec protocol v1
 
-A Light Spec project joins a graph of requirements, a catalog of declarations and a set of test observations. Each has a separate source of truth. This document defines the interchange and decisions for the standard profile. It is written for authors of tools. [LIGHT_SPEC.md](../../LIGHT_SPEC.md) is the main document and explains the method to people and agents who write specifications. The package version advances independently.
+A LightSpec project joins a graph of requirements, a catalog of declarations and a set of test observations. Each has a separate source of truth. This document defines the interchange and decisions for the standard profile. It is written for authors of tools. [LIGHT_SPEC.md](../../LIGHT_SPEC.md) is the main document and explains the method to people and agents who write specifications. The package version advances independently.
 
 Implementations can operate on JSON without loading application code. The published package includes `schemas/v1/*.schema.json` (JSON Schema 2020-12) and `conformance/v1/vectors.json`. Schema validation checks shape. The semantic checks below are also required. A reader must reject unsupported major versions before writing. Implementations should preserve ID order in source, sort source paths by Unicode code unit and never rely on directory enumeration order.
 
@@ -88,7 +88,7 @@ Attached JSDoc `@e2e SC-xxxx` and `@e2e UI-xxxx — Title` establish UI obligati
 
 ## 4. Runs
 
-A native `run` v1 contains identity, part, runner, complete and a list of `result` observations. A producer chooses the identity before execution and checks the same inputs afterwards. The CLI supplies the reference identity through `light-spec test identity --run-id <id>`. Use an explicit shared run ID for a local multi-part run. GitHub run ID, attempt and repository are supplied from the environment in Actions. The Git revision is `unversioned` when no commit exists.
+A native `run` v1 contains identity, part, runner, complete and a list of `result` observations. A producer chooses the identity before execution and checks the same inputs afterwards. The CLI supplies the reference identity through `lightspec test identity --run-id <id>`. Use an explicit shared run ID for a local multi-part run. GitHub run ID, attempt and repository are supplied from the environment in Actions. The Git revision is `unversioned` when no commit exists.
 
 [Project fingerprint v1](fingerprint.md) defines file selection, Git ignore rules, normalization, byte framing and the portable test vector. A status-only edit other than retirement preserves the fingerprint in the same revision. A producer can also use the CLI identity command.
 

@@ -1,4 +1,4 @@
-// Adapted from Zaytra 815044c (Apache-2.0). Light Spec supplies its own catalog,
+// Adapted from Zaytra 815044c (Apache-2.0). LightSpec supplies its own catalog,
 // path policy, annotation namespace and input handling. See NOTICE.
 import ts from "typescript";
 import type { TestCase } from "../core/contracts.js";
@@ -274,7 +274,7 @@ function extractOptionsMetadata(
       const type =
         annotationPrefix && raw?.startsWith(annotationPrefix)
           ? raw.slice(annotationPrefix.length)
-          : raw?.replace(/^light-spec:/, "");
+          : raw?.replace(/^light-?spec:/, "");
       const desc = extractStringLiterals(descNode, bindings)[0];
       if (!type || !desc) continue;
       if (["surface", "operation", "workflow", "schedule", "http"].includes(type)) {

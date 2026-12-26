@@ -14,7 +14,7 @@ import { tryReuse } from "./github.js";
 const { version } = JSON.parse(
   readFileSync(new URL("../../package.json", import.meta.url), "utf8"),
 );
-const app = new Command("light-spec")
+const app = new Command("lightspec")
   .version(version)
   .description("Trace Markdown requirements to test results.")
   .option("--root <directory>", "Project directory", process.cwd())
@@ -170,7 +170,7 @@ test
   .command("reuse")
   .description("Check the merged pull request's results on a GitHub Actions push to main")
   .option("--base <ref>", "Check changes relative to the previous main commit")
-  .option("--artifact <prefix>", "Artifact name before the attempt suffix", "light-spec")
+  .option("--artifact <prefix>", "Artifact name before the attempt suffix", "lightspec")
   .option("--topology <name>", "Expected test topology", "local")
   .option("--record <run/attempt>", "Recheck the selected source and apply its status proposal")
   .action((o) => {

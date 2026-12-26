@@ -127,7 +127,7 @@ interface ReuseOptions extends Options {
 
 /** Only a trusted main job resolves provenance. The download supplies observations only. */
 export function reuseMerged(options: ReuseOptions, github = { pages, download }) {
-  const { root, artifact = "light-spec", record } = options;
+  const { root, artifact = "lightspec", record } = options;
   const { GITHUB_REPOSITORY: repository, GITHUB_WORKFLOW_REF: ref } = process.env;
   const { revision: target, tree } = gitIdentity(root);
   if (
@@ -151,7 +151,7 @@ export function reuseMerged(options: ReuseOptions, github = { pages, download })
   const source = origin.runId + "/" + origin.attempt;
   if (record !== undefined && record !== source)
     fail("STALE_ATTEMPT", "The checked pull request attempt is no longer current");
-  const directory = mkdtempSync(join(tmpdir(), "light-spec-pr-"));
+  const directory = mkdtempSync(join(tmpdir(), "lightspec-pr-"));
   try {
     const current = identify(
       root,

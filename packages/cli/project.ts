@@ -13,7 +13,7 @@ import {
 } from "../core/contracts.js";
 import { buildGraph } from "../core/graph.js";
 import { scanTests, readTags, type UiTag } from "../adapter-typescript/index.js";
-import { files, read, local, json, sourceFilter, hash } from "./io.js";
+import { files, read, local, standardConfigName, json, sourceFilter, hash } from "./io.js";
 
 export interface Options {
   root: string;
@@ -22,7 +22,7 @@ export interface Options {
   structureOnly?: boolean;
 }
 export function configuration({ root, profile }: Options): Config {
-  const name = profileFor(profile)?.file ?? "light-spec.yml";
+  const name = profileFor(profile)?.file ?? standardConfigName(root);
   const present = existsSync(local(root, name));
   const source = present ? parse(read(root, name), { maxAliasCount: 0 }) : {};
   if (!source || typeof source !== "object" || Array.isArray(source))
@@ -58,7 +58,7 @@ export function projectGraph(
   const docs = snapshot?.documents ?? canonical(root);
   const adapter = profileFor(config.profile);
   if (!Object.keys(docs).length)
-    fail("EMPTY_PROJECT", "Add a contract in specs/canonical/ or run light-spec init --example.");
+    fail("EMPTY_PROJECT", "Add a contract in specs/canonical/ or run lightspec init --example.");
   const paths = new Set<string>();
   for (const file of source) {
     paths.add(file);

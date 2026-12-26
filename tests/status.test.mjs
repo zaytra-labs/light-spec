@@ -10,7 +10,7 @@ import { fixture } from "./fixture.mjs";
 
 const doc = "specs/canonical/shipping.md";
 const suite = "tests/shipping.test.mjs";
-const results = ".light-spec/results";
+const results = ".lightspec/results";
 function setup(t, verified = false) {
   const box = fixture(t);
   const { root, put, get, git, start } = box;
@@ -130,7 +130,7 @@ test("SC-c010 published CI entry points never skip status verification", (t) => 
   const { root, get } = fixture(t);
   init(root, { ci: true });
   for (const workflow of [
-    get(".github/workflows/light-spec.yml"),
+    get(".github/workflows/lightspec.yml"),
     ...[
       ".github/workflows/ci.yml",
       ".github/workflows/check.yml",

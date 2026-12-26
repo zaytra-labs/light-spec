@@ -15,7 +15,7 @@ status: verified
 
 ### BR-data — Provide portable decisions
 
-Each release must include machine-readable formats and deterministic examples. Each schema has a unique absolute identifier. Repository editor entry points resolve to the single frontmatter definition offline.
+Each release must include machine-readable formats and deterministic examples. Each schema has a unique absolute identifier under the zaytra-labs/lightspec repository URL. Repository editor entry points resolve to the single frontmatter definition offline.
 
 #### SC-v001 — Conformance vectors
 

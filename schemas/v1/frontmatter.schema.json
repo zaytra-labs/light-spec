@@ -1,5 +1,5 @@
 {
-  "$id": "https://raw.githubusercontent.com/zaytra-labs/light-spec/main/schemas/v1/frontmatter.schema.json",
+  "$id": "https://raw.githubusercontent.com/zaytra-labs/lightspec/main/schemas/v1/frontmatter.schema.json",
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "oneOf": [
     {
@@ -213,5 +213,5 @@
       }
     }
   },
-  "title": "Light Spec v1 / frontmatter"
+  "title": "LightSpec v1 / frontmatter"
 }

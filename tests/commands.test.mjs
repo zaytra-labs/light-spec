@@ -17,7 +17,7 @@ test("SC-c011 CI commands remain data across YAML, expressions and shell argumen
     "'quoted'",
   ];
   init(root, { ci: true, runner: "vitest", testCommand: JSON.stringify(argv) });
-  const generated = parse(get(".github/workflows/light-spec.yml"));
+  const generated = parse(get(".github/workflows/lightspec.yml"));
   const step = generated.jobs.contracts.steps.find((s) => s.env?.LIGHT_SPEC_COMMAND);
   assert.deepEqual(JSON.parse(step.env.LIGHT_SPEC_COMMAND), argv);
   assert.equal(step.env.LIGHT_SPEC_RUNNER, "vitest");
@@ -45,7 +45,7 @@ test("SC-c011 CI commands remain data across YAML, expressions and shell argumen
     const flags = runnerArgs(root, name, []);
     assert.ok(flags.some((s) => s.endsWith("/reporters/" + name + ".js")));
   }
-  const manual = ["npx", "jest", "--reporters=light-spec/reporters/jest"];
+  const manual = ["npx", "jest", "--reporters=@zaytra/lightspec/reporters/jest"];
   assert.deepEqual(runnerArgs(root, "jest", manual), manual);
 });
 
@@ -68,7 +68,7 @@ test("SC-x010 external producers return exactly one fresh report for the request
   );
   const invoke = (arg) => runCommand(root, config, options, [process.execPath, "produce.mjs", arg]);
   assert.equal(invoke("normal"), 0);
-  const check = () => loadResults(root, config, ".light-spec/results", "standard");
+  const check = () => loadResults(root, config, ".lightspec/results", "standard");
   assert.equal(check().complete, true);
   for (const arg of ["stale", "extra", "other"]) {
     assert.throws(() => invoke(arg), { code: "EXTERNAL_REPORT" });
